@@ -149,6 +149,13 @@
   opacity: 1 !important;
 }
 
+/* React Flow 13 follows the system color scheme and paints its own dark
+   background; the chart follows the app's theme and sits on the card. */
+.react-flow {
+  color-scheme: inherit;
+  --xy-background-color: transparent;
+}
+
 /* Native controls (select lists, checkboxes, date pickers) follow the theme,
    including the options list some browsers draw from the select's own
    colors. */

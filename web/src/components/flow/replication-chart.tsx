@@ -11,7 +11,8 @@ import type { GetOverviewResponse } from '@/gen/ezdr/portal/v1/portal_pb'
 
 const nodeTypes = { host: HostNodeView }
 const edgeTypes = { plan: PlanEdgeView }
-const fitOptions = { padding: 0.04, maxZoom: 1 }
+// About the 0.04 React Flow 12 took as a legacy padding unit.
+const fitOptions = { padding: '2%', maxZoom: 1 } as const
 // React Flow only passes pointer events to nodes and edges with a click
 // handler; links inside the nodes do the navigating, and edges show a card
 // on hover.
