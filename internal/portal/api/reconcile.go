@@ -276,7 +276,14 @@ func Recovery(planID, planName, primaryHostname string, spec *planv1.PlanSpec, p
 	for _, m := range spec.NetworkMappings {
 		r.Bridges = append(r.Bridges, &clientv1.RecoveryBridge{SourceBridge: m.SourceBridge, TargetBridge: m.TargetBridge})
 	}
+	// A guest the primary doesn't list any more (deleted or migrated) isn't
+	// recovered, and its DNS records aren't switched. A primary that's down
+	// keeps its last inventory, so its guests all stay.
+	missing := notOnPrimaryGuests(spec, primary)
 	for _, g := range spec.Guests {
+		if missing[g.Vmid] {
+			continue
+		}
 		r.Guests = append(r.Guests, &clientv1.RecoveryGuest{Vmid: g.Vmid, StartupOrder: g.StartupOrder,
 			StartupDelaySeconds: g.StartupDelaySeconds})
 		for _, rec := range g.DnsRecords {

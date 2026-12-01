@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/portal/store"
@@ -245,7 +246,8 @@ func TestFailoverSkipsMissingGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 	spec := p.Msg.Plan.Spec
-	spec.Guests = append(spec.Guests, &planv1.PlanGuest{Vmid: 999})
+	spec.Guests = append(spec.Guests, &planv1.PlanGuest{Vmid: 999, DnsRecords: []*planv1.DnsRecord{{Name: "gone.example.com",
+		Type: planv1.DnsRecordType_DNS_RECORD_TYPE_A, ProductionValue: "192.0.2.9", FailoverValue: "198.51.100.9"}}})
 	if _, err := plans.UpdatePlan(ctx, connect.NewRequest(&portalv1.UpdatePlanRequest{Id: planID, Spec: spec})); err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +260,7 @@ func TestFailoverSkipsMissingGuest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opts.Msg.Problem != "" || len(opts.Msg.Guests) != 2 {
+	if opts.Msg.Problem != "" || len(opts.Msg.Guests) != 2 || len(opts.Msg.DnsRecords) != 0 {
 		t.Fatalf("options = %v", opts.Msg)
 	}
 	if _, err := svc.StartFailover(ctx, connect.NewRequest(&portalv1.StartFailoverRequest{PlanId: planID, Planned: true, ConfirmName: "Main"})); err != nil {
@@ -276,6 +278,11 @@ func TestFailoverSkipsMissingGuest(t *testing.T) {
 			t.Errorf("guest %d status = %s, want %s", g.Vmid, g.Status, want)
 		}
 	}
+	// The skipped guest's records stay as they are: it may still serve
+	// from another node.
+	if len(f.DnsRecords) != 0 {
+		t.Errorf("DNS records = %v", f.DnsRecords)
+	}
 	if !strings.Contains(f.Steps[len(f.Steps)-2].Detail, "1 of 1 guest(s) running") {
 		t.Errorf("check step = %v", f.Steps[len(f.Steps)-2])
 	}
@@ -283,14 +290,29 @@ func TestFailoverSkipsMissingGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The guest comes back on the primary while the plan is failed over
+	// (migrated back, or restored): the failback leaves it alone.
+	editStoredInventory(ctx, t, d, "pve1", func(inv *inventoryv1.Inventory) {
+		inv.Guests = append(inv.Guests, &inventoryv1.Guest{Vmid: 999, Name: "back", Disks: []*inventoryv1.Disk{{Key: "rootfs",
+			Storage: "local-zfs", ZfsDataset: "rpool/subvol-999-disk-0", Readiness: inventoryv1.Readiness_READINESS_REPLICABLE}}})
+	})
 	primary.mu.Lock()
 	primary.actions = nil
 	primary.mu.Unlock()
+	pf, err := svc.RunFailbackPreflight(ctx, connect.NewRequest(&portalv1.RunFailbackPreflightRequest{PlanId: planID}))
+	if err != nil || len(pf.Msg.Preflight.Problems) != 0 {
+		t.Fatalf("failback preflight = %v, %v", pf, err)
+	}
+	for _, ds := range pf.Msg.Preflight.Datasets {
+		if strings.Contains(ds.Dataset, "999") {
+			t.Errorf("failback would copy %s back over the guest on the primary", ds.Dataset)
+		}
+	}
 	if _, err := svc.StartFailback(ctx, connect.NewRequest(&portalv1.StartFailbackRequest{PlanId: planID, ConfirmName: "Main"})); err != nil {
 		t.Fatal(err)
 	}
 	fb := waitFailback(ctx, t, d, planID, portalv1.FailbackState_FAILBACK_STATE_AWAITING_CONFIRMATION)
-	if got := strings.Join(primary.did(), "|"); !strings.Contains(got, "unlock [101]") {
+	if got := strings.Join(primary.did(), "|"); !strings.Contains(got, "unlock [101]") || strings.Contains(got, "999") {
 		t.Errorf("primary actions = %s", got)
 	}
 	for _, g := range fb.Guests {

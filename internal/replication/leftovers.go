@@ -50,16 +50,20 @@ func Leftovers(spec *planv1.PlanSpec, primary, dr *inventoryv1.Inventory, others
 	for _, g := range primary.GetGuests() {
 		onPrimary[g.Vmid] = true
 	}
-	shared := map[string]bool{}
+	var otherReceive []string
 	for _, o := range others {
-		for _, r := range o.ReceiveDatasets {
-			shared[r] = true
-		}
+		otherReceive = append(otherReceive, o.ReceiveDatasets...)
 	}
 	var receive []string
+	shared := map[string]bool{}
 	for _, m := range spec.GetStorageMappings() {
 		if m.ReceiveDataset != "" && !slices.Contains(receive, m.ReceiveDataset) {
 			receive = append(receive, m.ReceiveDataset)
+			// Shared also when nested either way: one plan's replicas are
+			// then under the other's receive dataset.
+			shared[m.ReceiveDataset] = slices.ContainsFunc(otherReceive, func(o string) bool {
+				return o != "" && (within(o, m.ReceiveDataset) || within(m.ReceiveDataset, o))
+			})
 		}
 	}
 
@@ -143,9 +147,11 @@ func LeftoverData(planID string, spec *planv1.PlanSpec, primary *inventoryv1.Inv
 			pri.Notes = append(pri.Notes, l.Source+" is replicated by plan "+strconv.Quote(other)+", so its snapshots stay")
 			continue
 		}
-		// A zrepl job on the primary (EZDR's or another) still covers it:
-		// its snapshots may share the plan's prefix.
-		if job := coveringJob(primary, l.Source); job != "" {
+		// A zrepl job on the primary (another plan's, or not EZDR's) still
+		// covers it: its snapshots may share the plan's prefix. This plan's
+		// own jobs don't count: the inventory may list them as they were
+		// before the guest left, and its applied spec is what's replicated.
+		if job := coveringJob(primary, l.Source, JobName(planID, plan.JobGroup{})); job != "" {
 			pri.Notes = append(pri.Notes, l.Source+" is covered by zrepl job "+job+", so its snapshots stay")
 			continue
 		}

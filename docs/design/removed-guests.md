@@ -77,8 +77,13 @@ back or are removed from the plan. Reminders follow the usual 12 hours.
 - The failover and test pages list the guest as **"Skipped: not on the
   primary"**. It doesn't set the page's blocking problem, so the rest of
   the plan can fail over.
-- Failover doesn't recover it. Its replica stays on the DR host (section
+- Failover doesn't recover it, and its DNS records aren't switched: it may
+  still serve from another node. Its replica stays on the DR host (section
   5), so it can still be recovered by hand.
+- The DR host's recovery plan leaves it out too, so a break-glass failover
+  skips it.
+- A failback leaves alone the guests the failover skipped, even if they're
+  back on the primary by then: nothing is copied over them.
 
 ## 4. Replaced disks
 

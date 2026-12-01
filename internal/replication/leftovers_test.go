@@ -7,6 +7,7 @@ import (
 
 	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
+	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/plan"
 )
 
@@ -94,5 +95,37 @@ func TestLeftovers(t *testing.T) {
 	pri, _ = LeftoverData("abcdefghij", spec, primary, got, func(string) string { return "Other" })
 	if len(pri.Targets) != 0 || len(pri.Notes) != 1 || !strings.Contains(pri.Notes[0], `plan "Other"`) {
 		t.Errorf("primary with another plan = %v, notes %q", pri.Targets, pri.Notes)
+	}
+}
+
+// Nested receive datasets count as shared: one plan's replicas are then
+// under the other's receive dataset.
+func TestLeftoversNestedReceiveShared(t *testing.T) {
+	spec := &planv1.PlanSpec{StorageMappings: []*planv1.StorageMapping{{SourceStorage: "local-zfs", ReceiveDataset: "tank/dr"}}}
+	dr := &inventoryv1.Inventory{ZfsDatasets: []*inventoryv1.ZfsDataset{{Name: "tank/dr/a/rpool/data/vm-300-disk-0"}}}
+	for _, other := range []string{"tank/dr/a", "tank"} {
+		got := Leftovers(spec, &inventoryv1.Inventory{}, dr, []plan.OtherReplicas{{Plan: "A", ReceiveDatasets: []string{other}}})
+		if len(got) != 1 || !got[0].Shared {
+			t.Errorf("other plan receiving into %s: leftovers = %+v", other, got)
+		}
+	}
+	if got := Leftovers(spec, &inventoryv1.Inventory{}, dr, []plan.OtherReplicas{{Plan: "B", ReceiveDatasets: []string{"tank/drx"}}}); len(got) != 1 || got[0].Shared {
+		t.Errorf("unrelated receive dataset: leftovers = %+v", got)
+	}
+}
+
+// The plan's own jobs, as a stale inventory may still list them, don't
+// keep a removed guest's disk from being cleaned up.
+func TestLeftoverDataIgnoresOwnJobs(t *testing.T) {
+	spec := &planv1.PlanSpec{SnapshotPrefix: "ezdr_",
+		StorageMappings: []*planv1.StorageMapping{{SourceStorage: "local-zfs", ReceiveDataset: "tank/ezdr/pve1"}}}
+	primary := &inventoryv1.Inventory{ZfsDatasets: []*inventoryv1.ZfsDataset{{Name: "rpool/data/vm-104-disk-0"}},
+		Zrepl: &inventoryv1.Zrepl{Jobs: []*inventoryv1.ZreplJob{{Name: "ezdr_abcdefgh_local-zfs", Type: "source",
+			Filesystems: []*inventoryv1.ZreplFilter{{Pattern: "rpool/data/vm-104-disk-0", Include: true}}}}}}
+	leftovers := []Leftover{{Dataset: "tank/ezdr/pve1/rpool/data/vm-104-disk-0", Receive: "tank/ezdr/pve1",
+		Source: "rpool/data/vm-104-disk-0", VMID: 104, Reason: portalv1.LeftoverReason_LEFTOVER_REASON_REMOVED_FROM_PLAN}}
+	pri, _ := LeftoverData("abcdefghij", spec, primary, leftovers, func(string) string { return "" })
+	if targets(pri.Targets) != "rpool/data/vm-104-disk-0:ezdr_" {
+		t.Errorf("primary targets = %s, notes %q", targets(pri.Targets), pri.Notes)
 	}
 }

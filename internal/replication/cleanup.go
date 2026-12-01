@@ -144,8 +144,11 @@ func TakeoverLeftovers(spec *planv1.PlanSpec, dropped []string, primary, dr *inv
 
 // coveringJob returns a zrepl job on the host that sends or snapshots the
 // dataset, if any.
-func coveringJob(inv *inventoryv1.Inventory, dataset string) string {
+func coveringJob(inv *inventoryv1.Inventory, dataset string, ignorePrefix ...string) string {
 	for _, j := range inv.GetZrepl().GetJobs() {
+		if slices.ContainsFunc(ignorePrefix, func(p string) bool { return p != "" && strings.HasPrefix(j.Name, p) }) {
+			continue
+		}
 		switch j.Type {
 		case "source", "push", "snap":
 			if plan.FilterIncludes(j.Filesystems, dataset) {

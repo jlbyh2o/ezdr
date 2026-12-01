@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clientv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/client/v1"
+	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/plan"
@@ -64,7 +65,7 @@ func (s FailoverService) GetFailoverOptions(ctx context.Context, req *connect.Re
 	}
 	resp := &portalv1.GetFailoverOptionsResponse{
 		PrimaryOnline: s.Hub.Online(tp.spec.PrimaryHostId), DrOnline: s.Hub.Online(tp.drID),
-		DnsRecords: dnsRecords(tp.spec),
+		DnsRecords: dnsRecords(withoutGuests(tp.spec, notOnPrimaryGuests(tp.spec, tp.primary))),
 	}
 	resp.PlannedPossible = resp.PrimaryOnline && tp.row.State == store.PlanActive
 	if !resp.DrOnline {
@@ -87,6 +88,49 @@ func (s FailoverService) GetFailoverOptions(ctx context.Context, req *connect.Re
 	return connect.NewResponse(resp), nil
 }
 
+// withoutGuests returns spec without the skipped guests (a copy, if any).
+func withoutGuests(spec *planv1.PlanSpec, skip map[uint32]bool) *planv1.PlanSpec {
+	if len(skip) == 0 {
+		return spec
+	}
+	out := proto.CloneOf(spec)
+	out.Guests = slices.DeleteFunc(out.Guests, func(g *planv1.PlanGuest) bool { return skip[g.Vmid] })
+	return out
+}
+
+// notOnPrimaryGuests returns the plan guests the primary's inventory
+// doesn't list (deleted or migrated). Without an inventory, none.
+func notOnPrimaryGuests(spec *planv1.PlanSpec, primary *inventoryv1.Inventory) map[uint32]bool {
+	if primary == nil {
+		return nil
+	}
+	present := map[uint32]bool{}
+	for _, g := range primary.Guests {
+		present[g.Vmid] = true
+	}
+	missing := map[uint32]bool{}
+	for _, g := range spec.Guests {
+		if !present[g.Vmid] {
+			missing[g.Vmid] = true
+		}
+	}
+	return missing
+}
+
+// skippedGuests returns the VMIDs a failover or failback recorded as
+// skipped.
+func skippedGuests(run []*portalv1.TestRunGuest) map[uint32]bool {
+	skipped := map[uint32]bool{}
+	for _, g := range run {
+		if g.Status == "skipped" {
+			skipped[g.Vmid] = true
+		}
+	}
+	return skipped
+}
+
+// dnsRecords lists the plan's DNS records to switch. Pass a spec without
+// the guests a failover skips: their records stay as they are.
 func dnsRecords(spec *planv1.PlanSpec) []*portalv1.DnsRecordSwitch {
 	var out []*portalv1.DnsRecordSwitch
 	for _, g := range spec.Guests {
@@ -125,7 +169,7 @@ func (s FailoverService) StartFailover(ctx context.Context, req *connect.Request
 
 	id := strings.ToLower(store.NewID())
 	f := &portalv1.Failover{Id: id, PlanId: tp.row.ID, Planned: req.Msg.Planned, State: portalv1.FailoverState_FAILOVER_STATE_RUNNING,
-		StartedBy: currentUser(ctx).Username, StartedAt: timestamppb.Now(), DnsRecords: dnsRecords(tp.spec)}
+		StartedBy: currentUser(ctx).Username, StartedAt: timestamppb.Now()}
 	for i, name := range foStepNames {
 		st := &portalv1.TakeoverStep{Name: name, Status: "pending", UpdatedAt: timestamppb.Now()}
 		if !req.Msg.Planned && (i == foStepStopPrimary || i == foStepFinalSync) {
@@ -141,6 +185,9 @@ func (s FailoverService) StartFailover(ctx context.Context, req *connect.Request
 		}
 		f.Guests = append(f.Guests, fg)
 	}
+	// Skipped guests' records stay as they are: the guest may still serve
+	// from another node.
+	f.DnsRecords = dnsRecords(withoutGuests(tp.spec, skippedGuests(f.Guests)))
 	data, _ := proto.Marshal(f)
 	err = s.Store.CreateFailover(ctx, store.FailoverRow{ID: id, PlanID: tp.row.ID, Active: true, Data: data, StartedAt: time.Now()})
 	if errors.Is(err, store.ErrFailoverActive) {
@@ -484,12 +531,7 @@ func guestIndex(guests []*portalv1.TestRunGuest, vmid uint32) int {
 // runGuests returns the plan's guests in startup order, without those a
 // failover or failback recorded as skipped when it started.
 func runGuests(spec *planv1.PlanSpec, run []*portalv1.TestRunGuest) []*planv1.PlanGuest {
-	skipped := map[uint32]bool{}
-	for _, g := range run {
-		if g.Status == "skipped" {
-			skipped[g.Vmid] = true
-		}
-	}
+	skipped := skippedGuests(run)
 	return slices.DeleteFunc(startupOrder(spec), func(g *planv1.PlanGuest) bool { return skipped[g.Vmid] })
 }
 
@@ -732,12 +774,19 @@ func (d *Deps) recordBreakGlass(ctx context.Context, h store.Host, bg *clientv1.
 	if err != nil {
 		return err
 	}
+	// Guests not on the primary aren't in the DR host's recovery plan
+	// (Recovery), so its command line skipped them.
+	primary, _, _ := d.loadInventoriesFor(ctx, spec)
+	missing := notOnPrimaryGuests(spec, primary)
 	f := &portalv1.Failover{Id: strings.ToLower(store.NewID()), PlanId: sp.ID, State: portalv1.FailoverState_FAILOVER_STATE_AWAITING_CONFIRMATION,
-		StartedBy: bg.User + "@" + h.Hostname, StartedAt: bg.At, BreakGlass: true, DnsRecords: dnsRecords(spec)}
+		StartedBy: bg.User + "@" + h.Hostname, StartedAt: bg.At, BreakGlass: true, DnsRecords: dnsRecords(withoutGuests(spec, missing))}
 	for _, g := range startupOrder(spec) {
 		status := "failed"
-		if slices.Contains(bg.Started, g.Vmid) {
+		switch {
+		case slices.Contains(bg.Started, g.Vmid):
 			status = "running"
+		case missing[g.Vmid]:
+			status = "skipped"
 		}
 		f.Guests = append(f.Guests, &portalv1.TestRunGuest{Vmid: g.Vmid, TestVmid: g.Vmid, Status: status})
 	}

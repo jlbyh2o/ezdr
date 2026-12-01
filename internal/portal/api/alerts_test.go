@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clientv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/client/v1"
+	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/portal/notify"
@@ -260,9 +261,32 @@ func TestMissingGuestAlert(t *testing.T) {
 	if got := missing(); len(got) != 0 {
 		t.Fatalf("after a restart: %v", got)
 	}
+	// While it fires, a guest newly missing still waits out the grace
+	// period: the alert's message names it only afterwards.
+	setGuests(101, 998, 999)
+	_ = e.Evaluate(ctx, start.Add(missingGrace+30*time.Second))
+	if a, _ := d.Store.FiringAlerts(ctx); len(a) == 0 || !strings.Contains(a[len(a)-1].Message, "Guest(s) 999 aren't") {
+		t.Errorf("message right after 998 went missing = %v", a)
+	}
 	setGuests(101)
 	_ = e.Evaluate(ctx, start.Add(missingGrace+time.Minute))
 	if got := missing(); len(got) != 1 || got[0] != "resolved Protected guest missing in plan Main" {
 		t.Fatalf("resolution = %v", got)
+	}
+}
+
+// The DR host's recovery plan leaves out guests the primary doesn't list
+// any more, with their DNS records, so a break-glass failover skips them.
+func TestRecoverySkipsMissingGuests(t *testing.T) {
+	spec := &planv1.PlanSpec{Guests: []*planv1.PlanGuest{{Vmid: 101}, {Vmid: 999, DnsRecords: []*planv1.DnsRecord{{Name: "gone.example.com",
+		Type: planv1.DnsRecordType_DNS_RECORD_TYPE_A, FailoverValue: "198.51.100.9"}}}}}
+	primary := &inventoryv1.Inventory{Guests: []*inventoryv1.Guest{{Vmid: 101}}}
+	r := Recovery("p", "Main", "pve1", spec, primary)
+	if len(r.Guests) != 1 || r.Guests[0].Vmid != 101 || len(r.DnsRecords) != 0 {
+		t.Errorf("recovery = %v", r)
+	}
+	// Without an inventory, every guest stays.
+	if r := Recovery("p", "Main", "pve1", spec, nil); len(r.Guests) != 2 {
+		t.Errorf("recovery without an inventory = %v", r)
 	}
 }

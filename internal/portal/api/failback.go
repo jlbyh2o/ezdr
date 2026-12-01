@@ -39,6 +39,18 @@ func (s FailoverService) RunFailbackPreflight(ctx context.Context, req *connect.
 	return connect.NewResponse(&portalv1.RunFailbackPreflightResponse{Preflight: r}), nil
 }
 
+// failoverSkipped returns the guests the plan's latest failover skipped.
+func (d *Deps) failoverSkipped(ctx context.Context, planID string) (map[uint32]bool, error) {
+	_, f, err := d.loadFailover(ctx, planID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return skippedGuests(f.Guests), nil
+}
+
 // loadFailedOverPlan loads a failed-over plan and its applied spec.
 func (d *Deps) loadFailedOverPlan(ctx context.Context, planID string) (store.Plan, *planv1.PlanSpec, error) {
 	sp, err := d.Store.PlanByID(ctx, planID)
@@ -61,6 +73,13 @@ func (d *Deps) loadFailedOverPlan(ctx context.Context, planID string) (store.Pla
 // failbackPreflight lists the plan's datasets' snapshots on both hosts and
 // works out what failing back would do.
 func (d *Deps) failbackPreflight(ctx context.Context, sp store.Plan, spec *planv1.PlanSpec) (*portalv1.FailbackPreflight, error) {
+	skipped, err := d.failoverSkipped(ctx, sp.ID)
+	if err != nil {
+		return nil, err
+	}
+	// Guests the failover skipped stayed (or reappeared) on the primary:
+	// nothing of theirs is copied back over them.
+	spec = withoutGuests(spec, skipped)
 	for _, h := range []struct{ id, name string }{{spec.PrimaryHostId, "primary"}, {spec.DrHostId, "DR host"}} {
 		if !d.Hub.Online(h.id) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("the %s isn't connected", h.name))
@@ -157,6 +176,10 @@ func (s FailoverService) StartFailback(ctx context.Context, req *connect.Request
 		(f.State == portalv1.FailoverState_FAILOVER_STATE_RUNNING || f.State == portalv1.FailoverState_FAILOVER_STATE_AWAITING_CONFIRMATION) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("finish the failover first (it's running or waiting for confirmation)"))
 	}
+	skipped, err := s.failoverSkipped(ctx, sp.ID)
+	if err != nil {
+		return nil, internalError(err)
+	}
 	pf, err := s.failbackPreflight(ctx, sp, spec)
 	if err != nil {
 		return nil, err
@@ -176,7 +199,7 @@ func (s FailoverService) StartFailback(ctx context.Context, req *connect.Request
 	id := strings.ToLower(store.NewID())
 	fb := &portalv1.Failback{Id: id, PlanId: sp.ID, State: portalv1.FailbackState_FAILBACK_STATE_RUNNING,
 		StartedBy: currentUser(ctx).Username, StartedAt: timestamppb.Now(), Preflight: pf, DiscardDiverged: pf.Diverged,
-		DnsRecords: dnsRecords(spec), Synced: map[string]string{}}
+		Synced: map[string]string{}}
 	for _, name := range fbStepNames {
 		fb.Steps = append(fb.Steps, &portalv1.TakeoverStep{Name: name, Status: "pending", UpdatedAt: timestamppb.Now()})
 	}
@@ -189,13 +212,17 @@ func (s FailoverService) StartFailback(ctx context.Context, req *connect.Request
 				found = true
 			}
 		}
-		// A guest on neither host wasn't failed over (it was deleted on the
-		// primary before the failover), so there is nothing to fail back.
-		if !found && !slices.ContainsFunc(dr.GetGuests(), func(ig *inventoryv1.Guest) bool { return ig.Vmid == g.Vmid }) {
+		// A guest the failover skipped, or one on neither host, wasn't
+		// failed over, so there is nothing to fail back.
+		switch {
+		case skipped[g.Vmid]:
+			fg.Status, fg.Detail = "skipped", "the failover skipped it"
+		case !found && !slices.ContainsFunc(dr.GetGuests(), func(ig *inventoryv1.Guest) bool { return ig.Vmid == g.Vmid }):
 			fg.Status, fg.Detail = "skipped", "on neither host"
 		}
 		fb.Guests = append(fb.Guests, fg)
 	}
+	fb.DnsRecords = dnsRecords(withoutGuests(spec, skippedGuests(fb.Guests)))
 	data, _ := proto.Marshal(fb)
 	err = s.Store.CreateFailback(ctx, store.FailoverRow{ID: id, PlanID: sp.ID, Active: true, Data: data, StartedAt: time.Now()})
 	if errors.Is(err, store.ErrFailbackActive) {

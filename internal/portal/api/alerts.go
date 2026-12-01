@@ -227,6 +227,9 @@ type AlertEngine struct {
 	mu           sync.Mutex
 	failingSince map[string]time.Time // plan ID -> when it started failing
 	missingSince map[string]time.Time // plan ID and VMID -> when the primary stopped listing the guest
+	// evaluated is set after the first evaluation: before it, the engine
+	// doesn't know how long firing alerts' guests have been missing.
+	evaluated bool
 }
 
 // missingGrace is how long a protected guest must be missing from the
@@ -297,7 +300,7 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 			}})
 		}
 		if p.State == store.PlanActive || p.State == store.PlanPaused {
-			c, err := e.missingGuests(ctx, p, now, missing, alreadyFiring["missing:"+p.ID])
+			c, err := e.missingGuests(ctx, p, now, missing, !e.evaluated && alreadyFiring["missing:"+p.ID])
 			if err != nil {
 				return nil, err
 			}
@@ -350,6 +353,7 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 			delete(e.missingSince, key)
 		}
 	}
+	e.evaluated = true
 
 	// DNS drift, from the latest check of each plan's records.
 	for _, p := range plans {
