@@ -55,10 +55,11 @@ type fakeHost struct {
 	// failDataCleanup fails that many data cleanups; scanProblem is
 	// reported for every dataset a data scan looks at.
 	failDataCleanup int
+	scanProblem     string
 	// conflict makes replication reports say the disk has no snapshot in
-	// common with its replica, until the replica is set aside.
-	conflict    bool
-	scanProblem string
+	// common with its replica, until the replica is set aside. noHolds makes
+	// scans report no holds of a target's release jobs.
+	conflict, noHolds bool
 	// peer is the other host: a DR host's replication brings the peer's
 	// latest snapshot.
 	peer *fakeHost
@@ -245,6 +246,9 @@ func (f *fakeHost) answer(a *clientv1.Action) bool {
 		f.mu.Lock()
 		for _, t := range k.DataScan.Targets {
 			sc := &clientv1.DatasetScan{Dataset: t.Dataset, Exists: true, ReclaimBytes: 1 << 20, Snapshots: 3}
+			if len(t.ReleaseJobs) > 0 && !f.noHolds {
+				sc.HeldByJobs = 2
+			}
 			if f.scanProblem != "" {
 				sc.Problems = []string{f.scanProblem}
 			}

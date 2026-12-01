@@ -803,8 +803,12 @@ type DataTarget struct {
 	// With destroy: also destroy parents left empty, up to but not including
 	// this dataset (the receive dataset).
 	EmptyParentsBelow string `protobuf:"bytes,4,opt,name=empty_parents_below,json=emptyParentsBelow,proto3" json:"empty_parents_below,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// zrepl jobs whose holds and cursor bookmarks on this dataset alone are
+	// released, for jobs that keep running for other datasets. Their holds
+	// don't block the target. See docs/design/removed-guests.md, 5.4.
+	ReleaseJobs   []string `protobuf:"bytes,5,rep,name=release_jobs,json=releaseJobs,proto3" json:"release_jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DataTarget) Reset() {
@@ -865,6 +869,13 @@ func (x *DataTarget) GetEmptyParentsBelow() string {
 	return ""
 }
 
+func (x *DataTarget) GetReleaseJobs() []string {
+	if x != nil {
+		return x.ReleaseJobs
+	}
+	return nil
+}
+
 type DataScanResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Datasets      []*DatasetScan         `protobuf:"bytes,1,rep,name=datasets,proto3" json:"datasets,omitempty"`
@@ -922,7 +933,10 @@ type DatasetScan struct {
 	// Snapshots kept because they have clones or holds of other tools.
 	Skipped []string `protobuf:"bytes,6,rep,name=skipped,proto3" json:"skipped,omitempty"`
 	// What blocks the cleanup, such as clones or a guest using the dataset.
-	Problems      []string `protobuf:"bytes,7,rep,name=problems,proto3" json:"problems,omitempty"`
+	Problems []string `protobuf:"bytes,7,rep,name=problems,proto3" json:"problems,omitempty"`
+	// Snapshots held by the target's release_jobs: zrepl's proof that those
+	// jobs replicated the dataset.
+	HeldByJobs    uint32 `protobuf:"varint,8,opt,name=held_by_jobs,json=heldByJobs,proto3" json:"held_by_jobs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1004,6 +1018,13 @@ func (x *DatasetScan) GetProblems() []string {
 		return x.Problems
 	}
 	return nil
+}
+
+func (x *DatasetScan) GetHeldByJobs() uint32 {
+	if x != nil {
+		return x.HeldByJobs
+	}
+	return 0
 }
 
 // FailbackReceive (primary) listens for the DR host for one round, receives
@@ -5175,15 +5196,16 @@ const file_ezdr_client_v1_client_proto_rawDesc = "" +
 	"\frelease_jobs\x18\x02 \x03(\tR\vreleaseJobs\"f\n" +
 	"\vDataCleanup\x124\n" +
 	"\atargets\x18\x01 \x03(\v2\x1a.ezdr.client.v1.DataTargetR\atargets\x12!\n" +
-	"\frelease_jobs\x18\x02 \x03(\tR\vreleaseJobs\"\x88\x01\n" +
+	"\frelease_jobs\x18\x02 \x03(\tR\vreleaseJobs\"\xab\x01\n" +
 	"\n" +
 	"DataTarget\x12\x18\n" +
 	"\adataset\x18\x01 \x01(\tR\adataset\x12\x18\n" +
 	"\adestroy\x18\x02 \x01(\bR\adestroy\x12\x16\n" +
 	"\x06prefix\x18\x03 \x01(\tR\x06prefix\x12.\n" +
-	"\x13empty_parents_below\x18\x04 \x01(\tR\x11emptyParentsBelow\"I\n" +
+	"\x13empty_parents_below\x18\x04 \x01(\tR\x11emptyParentsBelow\x12!\n" +
+	"\frelease_jobs\x18\x05 \x03(\tR\vreleaseJobs\"I\n" +
 	"\x0eDataScanResult\x127\n" +
-	"\bdatasets\x18\x01 \x03(\v2\x1b.ezdr.client.v1.DatasetScanR\bdatasets\"\xd6\x01\n" +
+	"\bdatasets\x18\x01 \x03(\v2\x1b.ezdr.client.v1.DatasetScanR\bdatasets\"\xf8\x01\n" +
 	"\vDatasetScan\x12\x18\n" +
 	"\adataset\x18\x01 \x01(\tR\adataset\x12\x16\n" +
 	"\x06exists\x18\x02 \x01(\bR\x06exists\x12#\n" +
@@ -5191,7 +5213,9 @@ const file_ezdr_client_v1_client_proto_rawDesc = "" +
 	"\tsnapshots\x18\x04 \x01(\rR\tsnapshots\x12\x1c\n" +
 	"\tbookmarks\x18\x05 \x01(\rR\tbookmarks\x12\x18\n" +
 	"\askipped\x18\x06 \x03(\tR\askipped\x12\x1a\n" +
-	"\bproblems\x18\a \x03(\tR\bproblems\"\x98\x02\n" +
+	"\bproblems\x18\a \x03(\tR\bproblems\x12 \n" +
+	"\fheld_by_jobs\x18\b \x01(\rR\n" +
+	"heldByJobs\"\x98\x02\n" +
 	"\x0fFailbackReceive\x12\x17\n" +
 	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12%\n" +
 	"\x0elisten_address\x18\x02 \x01(\tR\rlistenAddress\x12'\n" +

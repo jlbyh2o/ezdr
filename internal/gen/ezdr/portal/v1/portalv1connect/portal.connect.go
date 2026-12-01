@@ -158,6 +158,15 @@ const (
 	// PlanServiceStartTakeoverCleanupProcedure is the fully-qualified name of the PlanService's
 	// StartTakeoverCleanup RPC.
 	PlanServiceStartTakeoverCleanupProcedure = "/ezdr.portal.v1.PlanService/StartTakeoverCleanup"
+	// PlanServiceListLeftoverReplicasProcedure is the fully-qualified name of the PlanService's
+	// ListLeftoverReplicas RPC.
+	PlanServiceListLeftoverReplicasProcedure = "/ezdr.portal.v1.PlanService/ListLeftoverReplicas"
+	// PlanServicePreviewLeftoverDeletionProcedure is the fully-qualified name of the PlanService's
+	// PreviewLeftoverDeletion RPC.
+	PlanServicePreviewLeftoverDeletionProcedure = "/ezdr.portal.v1.PlanService/PreviewLeftoverDeletion"
+	// PlanServiceStartLeftoverDeletionProcedure is the fully-qualified name of the PlanService's
+	// StartLeftoverDeletion RPC.
+	PlanServiceStartLeftoverDeletionProcedure = "/ezdr.portal.v1.PlanService/StartLeftoverDeletion"
 	// PlanServiceGetDataCleanupProcedure is the fully-qualified name of the PlanService's
 	// GetDataCleanup RPC.
 	PlanServiceGetDataCleanupProcedure = "/ezdr.portal.v1.PlanService/GetDataCleanup"
@@ -929,6 +938,14 @@ type PlanServiceClient interface {
 	PreviewTakeoverCleanup(context.Context, *connect.Request[v1.PreviewTakeoverCleanupRequest]) (*connect.Response[v1.PreviewTakeoverCleanupResponse], error)
 	// StartTakeoverCleanup cleans up after a completed takeover's old jobs.
 	StartTakeoverCleanup(context.Context, *connect.Request[v1.StartTakeoverCleanupRequest]) (*connect.Response[v1.StartTakeoverCleanupResponse], error)
+	// ListLeftoverReplicas lists the plan's replicas it no longer replicates.
+	// See docs/design/removed-guests.md, section 5.
+	ListLeftoverReplicas(context.Context, *connect.Request[v1.ListLeftoverReplicasRequest]) (*connect.Response[v1.ListLeftoverReplicasResponse], error)
+	// PreviewLeftoverDeletion asks both hosts what deleting the chosen
+	// leftover replicas (and their disks' snapshots) would remove.
+	PreviewLeftoverDeletion(context.Context, *connect.Request[v1.PreviewLeftoverDeletionRequest]) (*connect.Response[v1.PreviewLeftoverDeletionResponse], error)
+	// StartLeftoverDeletion deletes what a reviewed preview listed.
+	StartLeftoverDeletion(context.Context, *connect.Request[v1.StartLeftoverDeletionRequest]) (*connect.Response[v1.StartLeftoverDeletionResponse], error)
 	// GetDataCleanup returns the plan's latest cleanup of the given kind.
 	GetDataCleanup(context.Context, *connect.Request[v1.GetDataCleanupRequest]) (*connect.Response[v1.GetDataCleanupResponse], error)
 	// RetryDataCleanup runs a failed cleanup's failed step again.
@@ -1099,6 +1116,24 @@ func NewPlanServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(planServiceMethods.ByName("StartTakeoverCleanup")),
 			connect.WithClientOptions(opts...),
 		),
+		listLeftoverReplicas: connect.NewClient[v1.ListLeftoverReplicasRequest, v1.ListLeftoverReplicasResponse](
+			httpClient,
+			baseURL+PlanServiceListLeftoverReplicasProcedure,
+			connect.WithSchema(planServiceMethods.ByName("ListLeftoverReplicas")),
+			connect.WithClientOptions(opts...),
+		),
+		previewLeftoverDeletion: connect.NewClient[v1.PreviewLeftoverDeletionRequest, v1.PreviewLeftoverDeletionResponse](
+			httpClient,
+			baseURL+PlanServicePreviewLeftoverDeletionProcedure,
+			connect.WithSchema(planServiceMethods.ByName("PreviewLeftoverDeletion")),
+			connect.WithClientOptions(opts...),
+		),
+		startLeftoverDeletion: connect.NewClient[v1.StartLeftoverDeletionRequest, v1.StartLeftoverDeletionResponse](
+			httpClient,
+			baseURL+PlanServiceStartLeftoverDeletionProcedure,
+			connect.WithSchema(planServiceMethods.ByName("StartLeftoverDeletion")),
+			connect.WithClientOptions(opts...),
+		),
 		getDataCleanup: connect.NewClient[v1.GetDataCleanupRequest, v1.GetDataCleanupResponse](
 			httpClient,
 			baseURL+PlanServiceGetDataCleanupProcedure,
@@ -1147,6 +1182,9 @@ type planServiceClient struct {
 	previewPlanDataDeletion *connect.Client[v1.PreviewPlanDataDeletionRequest, v1.PreviewPlanDataDeletionResponse]
 	previewTakeoverCleanup  *connect.Client[v1.PreviewTakeoverCleanupRequest, v1.PreviewTakeoverCleanupResponse]
 	startTakeoverCleanup    *connect.Client[v1.StartTakeoverCleanupRequest, v1.StartTakeoverCleanupResponse]
+	listLeftoverReplicas    *connect.Client[v1.ListLeftoverReplicasRequest, v1.ListLeftoverReplicasResponse]
+	previewLeftoverDeletion *connect.Client[v1.PreviewLeftoverDeletionRequest, v1.PreviewLeftoverDeletionResponse]
+	startLeftoverDeletion   *connect.Client[v1.StartLeftoverDeletionRequest, v1.StartLeftoverDeletionResponse]
 	getDataCleanup          *connect.Client[v1.GetDataCleanupRequest, v1.GetDataCleanupResponse]
 	retryDataCleanup        *connect.Client[v1.RetryDataCleanupRequest, v1.RetryDataCleanupResponse]
 	cancelDataCleanup       *connect.Client[v1.CancelDataCleanupRequest, v1.CancelDataCleanupResponse]
@@ -1277,6 +1315,21 @@ func (c *planServiceClient) StartTakeoverCleanup(ctx context.Context, req *conne
 	return c.startTakeoverCleanup.CallUnary(ctx, req)
 }
 
+// ListLeftoverReplicas calls ezdr.portal.v1.PlanService.ListLeftoverReplicas.
+func (c *planServiceClient) ListLeftoverReplicas(ctx context.Context, req *connect.Request[v1.ListLeftoverReplicasRequest]) (*connect.Response[v1.ListLeftoverReplicasResponse], error) {
+	return c.listLeftoverReplicas.CallUnary(ctx, req)
+}
+
+// PreviewLeftoverDeletion calls ezdr.portal.v1.PlanService.PreviewLeftoverDeletion.
+func (c *planServiceClient) PreviewLeftoverDeletion(ctx context.Context, req *connect.Request[v1.PreviewLeftoverDeletionRequest]) (*connect.Response[v1.PreviewLeftoverDeletionResponse], error) {
+	return c.previewLeftoverDeletion.CallUnary(ctx, req)
+}
+
+// StartLeftoverDeletion calls ezdr.portal.v1.PlanService.StartLeftoverDeletion.
+func (c *planServiceClient) StartLeftoverDeletion(ctx context.Context, req *connect.Request[v1.StartLeftoverDeletionRequest]) (*connect.Response[v1.StartLeftoverDeletionResponse], error) {
+	return c.startLeftoverDeletion.CallUnary(ctx, req)
+}
+
 // GetDataCleanup calls ezdr.portal.v1.PlanService.GetDataCleanup.
 func (c *planServiceClient) GetDataCleanup(ctx context.Context, req *connect.Request[v1.GetDataCleanupRequest]) (*connect.Response[v1.GetDataCleanupResponse], error) {
 	return c.getDataCleanup.CallUnary(ctx, req)
@@ -1351,6 +1404,14 @@ type PlanServiceHandler interface {
 	PreviewTakeoverCleanup(context.Context, *connect.Request[v1.PreviewTakeoverCleanupRequest]) (*connect.Response[v1.PreviewTakeoverCleanupResponse], error)
 	// StartTakeoverCleanup cleans up after a completed takeover's old jobs.
 	StartTakeoverCleanup(context.Context, *connect.Request[v1.StartTakeoverCleanupRequest]) (*connect.Response[v1.StartTakeoverCleanupResponse], error)
+	// ListLeftoverReplicas lists the plan's replicas it no longer replicates.
+	// See docs/design/removed-guests.md, section 5.
+	ListLeftoverReplicas(context.Context, *connect.Request[v1.ListLeftoverReplicasRequest]) (*connect.Response[v1.ListLeftoverReplicasResponse], error)
+	// PreviewLeftoverDeletion asks both hosts what deleting the chosen
+	// leftover replicas (and their disks' snapshots) would remove.
+	PreviewLeftoverDeletion(context.Context, *connect.Request[v1.PreviewLeftoverDeletionRequest]) (*connect.Response[v1.PreviewLeftoverDeletionResponse], error)
+	// StartLeftoverDeletion deletes what a reviewed preview listed.
+	StartLeftoverDeletion(context.Context, *connect.Request[v1.StartLeftoverDeletionRequest]) (*connect.Response[v1.StartLeftoverDeletionResponse], error)
 	// GetDataCleanup returns the plan's latest cleanup of the given kind.
 	GetDataCleanup(context.Context, *connect.Request[v1.GetDataCleanupRequest]) (*connect.Response[v1.GetDataCleanupResponse], error)
 	// RetryDataCleanup runs a failed cleanup's failed step again.
@@ -1517,6 +1578,24 @@ func NewPlanServiceHandler(svc PlanServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(planServiceMethods.ByName("StartTakeoverCleanup")),
 		connect.WithHandlerOptions(opts...),
 	)
+	planServiceListLeftoverReplicasHandler := connect.NewUnaryHandler(
+		PlanServiceListLeftoverReplicasProcedure,
+		svc.ListLeftoverReplicas,
+		connect.WithSchema(planServiceMethods.ByName("ListLeftoverReplicas")),
+		connect.WithHandlerOptions(opts...),
+	)
+	planServicePreviewLeftoverDeletionHandler := connect.NewUnaryHandler(
+		PlanServicePreviewLeftoverDeletionProcedure,
+		svc.PreviewLeftoverDeletion,
+		connect.WithSchema(planServiceMethods.ByName("PreviewLeftoverDeletion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	planServiceStartLeftoverDeletionHandler := connect.NewUnaryHandler(
+		PlanServiceStartLeftoverDeletionProcedure,
+		svc.StartLeftoverDeletion,
+		connect.WithSchema(planServiceMethods.ByName("StartLeftoverDeletion")),
+		connect.WithHandlerOptions(opts...),
+	)
 	planServiceGetDataCleanupHandler := connect.NewUnaryHandler(
 		PlanServiceGetDataCleanupProcedure,
 		svc.GetDataCleanup,
@@ -1587,6 +1666,12 @@ func NewPlanServiceHandler(svc PlanServiceHandler, opts ...connect.HandlerOption
 			planServicePreviewTakeoverCleanupHandler.ServeHTTP(w, r)
 		case PlanServiceStartTakeoverCleanupProcedure:
 			planServiceStartTakeoverCleanupHandler.ServeHTTP(w, r)
+		case PlanServiceListLeftoverReplicasProcedure:
+			planServiceListLeftoverReplicasHandler.ServeHTTP(w, r)
+		case PlanServicePreviewLeftoverDeletionProcedure:
+			planServicePreviewLeftoverDeletionHandler.ServeHTTP(w, r)
+		case PlanServiceStartLeftoverDeletionProcedure:
+			planServiceStartLeftoverDeletionHandler.ServeHTTP(w, r)
 		case PlanServiceGetDataCleanupProcedure:
 			planServiceGetDataCleanupHandler.ServeHTTP(w, r)
 		case PlanServiceRetryDataCleanupProcedure:
@@ -1700,6 +1785,18 @@ func (UnimplementedPlanServiceHandler) PreviewTakeoverCleanup(context.Context, *
 
 func (UnimplementedPlanServiceHandler) StartTakeoverCleanup(context.Context, *connect.Request[v1.StartTakeoverCleanupRequest]) (*connect.Response[v1.StartTakeoverCleanupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.StartTakeoverCleanup is not implemented"))
+}
+
+func (UnimplementedPlanServiceHandler) ListLeftoverReplicas(context.Context, *connect.Request[v1.ListLeftoverReplicasRequest]) (*connect.Response[v1.ListLeftoverReplicasResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.ListLeftoverReplicas is not implemented"))
+}
+
+func (UnimplementedPlanServiceHandler) PreviewLeftoverDeletion(context.Context, *connect.Request[v1.PreviewLeftoverDeletionRequest]) (*connect.Response[v1.PreviewLeftoverDeletionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.PreviewLeftoverDeletion is not implemented"))
+}
+
+func (UnimplementedPlanServiceHandler) StartLeftoverDeletion(context.Context, *connect.Request[v1.StartLeftoverDeletionRequest]) (*connect.Response[v1.StartLeftoverDeletionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.StartLeftoverDeletion is not implemented"))
 }
 
 func (UnimplementedPlanServiceHandler) GetDataCleanup(context.Context, *connect.Request[v1.GetDataCleanupRequest]) (*connect.Response[v1.GetDataCleanupResponse], error) {

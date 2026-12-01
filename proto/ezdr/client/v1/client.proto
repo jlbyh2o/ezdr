@@ -109,6 +109,10 @@ message DataTarget {
   // With destroy: also destroy parents left empty, up to but not including
   // this dataset (the receive dataset).
   string empty_parents_below = 4;
+  // zrepl jobs whose holds and cursor bookmarks on this dataset alone are
+  // released, for jobs that keep running for other datasets. Their holds
+  // don't block the target. See docs/design/removed-guests.md, 5.4.
+  repeated string release_jobs = 5;
 }
 
 message DataScanResult {
@@ -128,6 +132,9 @@ message DatasetScan {
   repeated string skipped = 6;
   // What blocks the cleanup, such as clones or a guest using the dataset.
   repeated string problems = 7;
+  // Snapshots held by the target's release_jobs: zrepl's proof that those
+  // jobs replicated the dataset.
+  uint32 held_by_jobs = 8;
 }
 
 // The Failback* actions copy a failed-over plan's changes from the DR host

@@ -625,6 +625,9 @@ const (
 	DataCleanupKind_DATA_CLEANUP_KIND_PLAN DataCleanupKind = 1
 	// What a takeover's old zrepl jobs left behind.
 	DataCleanupKind_DATA_CLEANUP_KIND_TAKEOVER DataCleanupKind = 2
+	// Replicas the plan no longer replicates, and their disks' snapshots.
+	// See docs/design/removed-guests.md, section 5.
+	DataCleanupKind_DATA_CLEANUP_KIND_LEFTOVERS DataCleanupKind = 3
 )
 
 // Enum value maps for DataCleanupKind.
@@ -633,11 +636,13 @@ var (
 		0: "DATA_CLEANUP_KIND_UNSPECIFIED",
 		1: "DATA_CLEANUP_KIND_PLAN",
 		2: "DATA_CLEANUP_KIND_TAKEOVER",
+		3: "DATA_CLEANUP_KIND_LEFTOVERS",
 	}
 	DataCleanupKind_value = map[string]int32{
 		"DATA_CLEANUP_KIND_UNSPECIFIED": 0,
 		"DATA_CLEANUP_KIND_PLAN":        1,
 		"DATA_CLEANUP_KIND_TAKEOVER":    2,
+		"DATA_CLEANUP_KIND_LEFTOVERS":   3,
 	}
 )
 
@@ -724,6 +729,65 @@ func (DataCleanupState) EnumDescriptor() ([]byte, []int) {
 	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{11}
 }
 
+type LeftoverReason int32
+
+const (
+	LeftoverReason_LEFTOVER_REASON_UNSPECIFIED LeftoverReason = 0
+	// The guest was removed from the plan.
+	LeftoverReason_LEFTOVER_REASON_REMOVED_FROM_PLAN LeftoverReason = 1
+	// The guest is in the plan but not on the primary any more.
+	LeftoverReason_LEFTOVER_REASON_NOT_ON_PRIMARY LeftoverReason = 2
+	// The guest is replicated, but not this disk (removed or detached).
+	LeftoverReason_LEFTOVER_REASON_DISK_REMOVED LeftoverReason = 3
+	// Set aside after its disk was replaced on the primary.
+	LeftoverReason_LEFTOVER_REASON_SET_ASIDE LeftoverReason = 4
+)
+
+// Enum value maps for LeftoverReason.
+var (
+	LeftoverReason_name = map[int32]string{
+		0: "LEFTOVER_REASON_UNSPECIFIED",
+		1: "LEFTOVER_REASON_REMOVED_FROM_PLAN",
+		2: "LEFTOVER_REASON_NOT_ON_PRIMARY",
+		3: "LEFTOVER_REASON_DISK_REMOVED",
+		4: "LEFTOVER_REASON_SET_ASIDE",
+	}
+	LeftoverReason_value = map[string]int32{
+		"LEFTOVER_REASON_UNSPECIFIED":       0,
+		"LEFTOVER_REASON_REMOVED_FROM_PLAN": 1,
+		"LEFTOVER_REASON_NOT_ON_PRIMARY":    2,
+		"LEFTOVER_REASON_DISK_REMOVED":      3,
+		"LEFTOVER_REASON_SET_ASIDE":         4,
+	}
+)
+
+func (x LeftoverReason) Enum() *LeftoverReason {
+	p := new(LeftoverReason)
+	*p = x
+	return p
+}
+
+func (x LeftoverReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LeftoverReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_ezdr_portal_v1_portal_proto_enumTypes[12].Descriptor()
+}
+
+func (LeftoverReason) Type() protoreflect.EnumType {
+	return &file_ezdr_portal_v1_portal_proto_enumTypes[12]
+}
+
+func (x LeftoverReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LeftoverReason.Descriptor instead.
+func (LeftoverReason) EnumDescriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{12}
+}
+
 type OverviewTransfer_Direction int32
 
 const (
@@ -759,11 +823,11 @@ func (x OverviewTransfer_Direction) String() string {
 }
 
 func (OverviewTransfer_Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_ezdr_portal_v1_portal_proto_enumTypes[12].Descriptor()
+	return file_ezdr_portal_v1_portal_proto_enumTypes[13].Descriptor()
 }
 
 func (OverviewTransfer_Direction) Type() protoreflect.EnumType {
-	return &file_ezdr_portal_v1_portal_proto_enumTypes[12]
+	return &file_ezdr_portal_v1_portal_proto_enumTypes[13]
 }
 
 func (x OverviewTransfer_Direction) Number() protoreflect.EnumNumber {
@@ -10964,8 +11028,12 @@ type DatasetCleanup struct {
 	Bookmarks         uint32   `protobuf:"varint,7,opt,name=bookmarks,proto3" json:"bookmarks,omitempty"`
 	Skipped           []string `protobuf:"bytes,8,rep,name=skipped,proto3" json:"skipped,omitempty"`
 	Problems          []string `protobuf:"bytes,9,rep,name=problems,proto3" json:"problems,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// zrepl jobs whose holds and cursors on this dataset alone are released.
+	ReleaseJobs []string `protobuf:"bytes,10,rep,name=release_jobs,json=releaseJobs,proto3" json:"release_jobs,omitempty"`
+	// Snapshots held by those jobs.
+	HeldByJobs    uint32 `protobuf:"varint,11,opt,name=held_by_jobs,json=heldByJobs,proto3" json:"held_by_jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DatasetCleanup) Reset() {
@@ -11059,6 +11127,20 @@ func (x *DatasetCleanup) GetProblems() []string {
 		return x.Problems
 	}
 	return nil
+}
+
+func (x *DatasetCleanup) GetReleaseJobs() []string {
+	if x != nil {
+		return x.ReleaseJobs
+	}
+	return nil
+}
+
+func (x *DatasetCleanup) GetHeldByJobs() uint32 {
+	if x != nil {
+		return x.HeldByJobs
+	}
+	return 0
 }
 
 // DataCleanup is a cleanup run: it removes exactly what its preview
@@ -11364,6 +11446,387 @@ func (x *PreviewTakeoverCleanupResponse) GetPreview() *DataCleanupPreview {
 	return nil
 }
 
+// LeftoverReplica is a replica on the DR host that the plan no longer
+// replicates.
+type LeftoverReplica struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The replica on the DR host.
+	Dataset string `protobuf:"bytes,1,opt,name=dataset,proto3" json:"dataset,omitempty"`
+	Vmid    uint32 `protobuf:"varint,2,opt,name=vmid,proto3" json:"vmid,omitempty"`
+	// Why it's no longer replicated.
+	Reason LeftoverReason `protobuf:"varint,3,opt,name=reason,proto3,enum=ezdr.portal.v1.LeftoverReason" json:"reason,omitempty"`
+	// Its size on the DR host, snapshots included.
+	UsedBytes uint64 `protobuf:"varint,4,opt,name=used_bytes,json=usedBytes,proto3" json:"used_bytes,omitempty"`
+	// The disk it was made from, on the primary.
+	SourceDataset string `protobuf:"bytes,5,opt,name=source_dataset,json=sourceDataset,proto3" json:"source_dataset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeftoverReplica) Reset() {
+	*x = LeftoverReplica{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeftoverReplica) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeftoverReplica) ProtoMessage() {}
+
+func (x *LeftoverReplica) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeftoverReplica.ProtoReflect.Descriptor instead.
+func (*LeftoverReplica) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{180}
+}
+
+func (x *LeftoverReplica) GetDataset() string {
+	if x != nil {
+		return x.Dataset
+	}
+	return ""
+}
+
+func (x *LeftoverReplica) GetVmid() uint32 {
+	if x != nil {
+		return x.Vmid
+	}
+	return 0
+}
+
+func (x *LeftoverReplica) GetReason() LeftoverReason {
+	if x != nil {
+		return x.Reason
+	}
+	return LeftoverReason_LEFTOVER_REASON_UNSPECIFIED
+}
+
+func (x *LeftoverReplica) GetUsedBytes() uint64 {
+	if x != nil {
+		return x.UsedBytes
+	}
+	return 0
+}
+
+func (x *LeftoverReplica) GetSourceDataset() string {
+	if x != nil {
+		return x.SourceDataset
+	}
+	return ""
+}
+
+type ListLeftoverReplicasRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListLeftoverReplicasRequest) Reset() {
+	*x = ListLeftoverReplicasRequest{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListLeftoverReplicasRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListLeftoverReplicasRequest) ProtoMessage() {}
+
+func (x *ListLeftoverReplicasRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListLeftoverReplicasRequest.ProtoReflect.Descriptor instead.
+func (*ListLeftoverReplicasRequest) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{181}
+}
+
+func (x *ListLeftoverReplicasRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+type ListLeftoverReplicasResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Replicas      []*LeftoverReplica     `protobuf:"bytes,1,rep,name=replicas,proto3" json:"replicas,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListLeftoverReplicasResponse) Reset() {
+	*x = ListLeftoverReplicasResponse{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListLeftoverReplicasResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListLeftoverReplicasResponse) ProtoMessage() {}
+
+func (x *ListLeftoverReplicasResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListLeftoverReplicasResponse.ProtoReflect.Descriptor instead.
+func (*ListLeftoverReplicasResponse) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{182}
+}
+
+func (x *ListLeftoverReplicasResponse) GetReplicas() []*LeftoverReplica {
+	if x != nil {
+		return x.Replicas
+	}
+	return nil
+}
+
+type PreviewLeftoverDeletionRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	PlanId string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	// Leftover replicas to delete (LeftoverReplica.dataset).
+	Datasets      []string `protobuf:"bytes,2,rep,name=datasets,proto3" json:"datasets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewLeftoverDeletionRequest) Reset() {
+	*x = PreviewLeftoverDeletionRequest{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewLeftoverDeletionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewLeftoverDeletionRequest) ProtoMessage() {}
+
+func (x *PreviewLeftoverDeletionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewLeftoverDeletionRequest.ProtoReflect.Descriptor instead.
+func (*PreviewLeftoverDeletionRequest) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{183}
+}
+
+func (x *PreviewLeftoverDeletionRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *PreviewLeftoverDeletionRequest) GetDatasets() []string {
+	if x != nil {
+		return x.Datasets
+	}
+	return nil
+}
+
+type PreviewLeftoverDeletionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Preview       *DataCleanupPreview    `protobuf:"bytes,1,opt,name=preview,proto3" json:"preview,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewLeftoverDeletionResponse) Reset() {
+	*x = PreviewLeftoverDeletionResponse{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewLeftoverDeletionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewLeftoverDeletionResponse) ProtoMessage() {}
+
+func (x *PreviewLeftoverDeletionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewLeftoverDeletionResponse.ProtoReflect.Descriptor instead.
+func (*PreviewLeftoverDeletionResponse) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{184}
+}
+
+func (x *PreviewLeftoverDeletionResponse) GetPreview() *DataCleanupPreview {
+	if x != nil {
+		return x.Preview
+	}
+	return nil
+}
+
+type StartLeftoverDeletionRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	PlanId   string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	Datasets []string               `protobuf:"bytes,2,rep,name=datasets,proto3" json:"datasets,omitempty"`
+	// The fingerprint of the reviewed preview.
+	PreviewFingerprint string `protobuf:"bytes,3,opt,name=preview_fingerprint,json=previewFingerprint,proto3" json:"preview_fingerprint,omitempty"`
+	// The plan's name, typed to confirm.
+	ConfirmName   string `protobuf:"bytes,4,opt,name=confirm_name,json=confirmName,proto3" json:"confirm_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartLeftoverDeletionRequest) Reset() {
+	*x = StartLeftoverDeletionRequest{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartLeftoverDeletionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartLeftoverDeletionRequest) ProtoMessage() {}
+
+func (x *StartLeftoverDeletionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartLeftoverDeletionRequest.ProtoReflect.Descriptor instead.
+func (*StartLeftoverDeletionRequest) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{185}
+}
+
+func (x *StartLeftoverDeletionRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *StartLeftoverDeletionRequest) GetDatasets() []string {
+	if x != nil {
+		return x.Datasets
+	}
+	return nil
+}
+
+func (x *StartLeftoverDeletionRequest) GetPreviewFingerprint() string {
+	if x != nil {
+		return x.PreviewFingerprint
+	}
+	return ""
+}
+
+func (x *StartLeftoverDeletionRequest) GetConfirmName() string {
+	if x != nil {
+		return x.ConfirmName
+	}
+	return ""
+}
+
+type StartLeftoverDeletionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cleanup       *DataCleanup           `protobuf:"bytes,1,opt,name=cleanup,proto3" json:"cleanup,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartLeftoverDeletionResponse) Reset() {
+	*x = StartLeftoverDeletionResponse{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartLeftoverDeletionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartLeftoverDeletionResponse) ProtoMessage() {}
+
+func (x *StartLeftoverDeletionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartLeftoverDeletionResponse.ProtoReflect.Descriptor instead.
+func (*StartLeftoverDeletionResponse) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{186}
+}
+
+func (x *StartLeftoverDeletionResponse) GetCleanup() *DataCleanup {
+	if x != nil {
+		return x.Cleanup
+	}
+	return nil
+}
+
 type StartTakeoverCleanupRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	PlanId string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
@@ -11375,7 +11838,7 @@ type StartTakeoverCleanupRequest struct {
 
 func (x *StartTakeoverCleanupRequest) Reset() {
 	*x = StartTakeoverCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11387,7 +11850,7 @@ func (x *StartTakeoverCleanupRequest) String() string {
 func (*StartTakeoverCleanupRequest) ProtoMessage() {}
 
 func (x *StartTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11400,7 +11863,7 @@ func (x *StartTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverCleanupRequest.ProtoReflect.Descriptor instead.
 func (*StartTakeoverCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{180}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *StartTakeoverCleanupRequest) GetPlanId() string {
@@ -11426,7 +11889,7 @@ type StartTakeoverCleanupResponse struct {
 
 func (x *StartTakeoverCleanupResponse) Reset() {
 	*x = StartTakeoverCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11438,7 +11901,7 @@ func (x *StartTakeoverCleanupResponse) String() string {
 func (*StartTakeoverCleanupResponse) ProtoMessage() {}
 
 func (x *StartTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11451,7 +11914,7 @@ func (x *StartTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverCleanupResponse.ProtoReflect.Descriptor instead.
 func (*StartTakeoverCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{181}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{188}
 }
 
 func (x *StartTakeoverCleanupResponse) GetCleanup() *DataCleanup {
@@ -11471,7 +11934,7 @@ type GetDataCleanupRequest struct {
 
 func (x *GetDataCleanupRequest) Reset() {
 	*x = GetDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[189]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11483,7 +11946,7 @@ func (x *GetDataCleanupRequest) String() string {
 func (*GetDataCleanupRequest) ProtoMessage() {}
 
 func (x *GetDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[189]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11496,7 +11959,7 @@ func (x *GetDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*GetDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{182}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{189}
 }
 
 func (x *GetDataCleanupRequest) GetPlanId() string {
@@ -11523,7 +11986,7 @@ type GetDataCleanupResponse struct {
 
 func (x *GetDataCleanupResponse) Reset() {
 	*x = GetDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[190]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11535,7 +11998,7 @@ func (x *GetDataCleanupResponse) String() string {
 func (*GetDataCleanupResponse) ProtoMessage() {}
 
 func (x *GetDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[190]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11548,7 +12011,7 @@ func (x *GetDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*GetDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{183}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{190}
 }
 
 func (x *GetDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -11568,7 +12031,7 @@ type RetryDataCleanupRequest struct {
 
 func (x *RetryDataCleanupRequest) Reset() {
 	*x = RetryDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[191]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11580,7 +12043,7 @@ func (x *RetryDataCleanupRequest) String() string {
 func (*RetryDataCleanupRequest) ProtoMessage() {}
 
 func (x *RetryDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[191]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11593,7 +12056,7 @@ func (x *RetryDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*RetryDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{184}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{191}
 }
 
 func (x *RetryDataCleanupRequest) GetPlanId() string {
@@ -11619,7 +12082,7 @@ type RetryDataCleanupResponse struct {
 
 func (x *RetryDataCleanupResponse) Reset() {
 	*x = RetryDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[192]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11631,7 +12094,7 @@ func (x *RetryDataCleanupResponse) String() string {
 func (*RetryDataCleanupResponse) ProtoMessage() {}
 
 func (x *RetryDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[192]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11644,7 +12107,7 @@ func (x *RetryDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*RetryDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{185}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{192}
 }
 
 func (x *RetryDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -11664,7 +12127,7 @@ type CancelDataCleanupRequest struct {
 
 func (x *CancelDataCleanupRequest) Reset() {
 	*x = CancelDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[193]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11676,7 +12139,7 @@ func (x *CancelDataCleanupRequest) String() string {
 func (*CancelDataCleanupRequest) ProtoMessage() {}
 
 func (x *CancelDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[193]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11689,7 +12152,7 @@ func (x *CancelDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*CancelDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{186}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{193}
 }
 
 func (x *CancelDataCleanupRequest) GetPlanId() string {
@@ -11715,7 +12178,7 @@ type CancelDataCleanupResponse struct {
 
 func (x *CancelDataCleanupResponse) Reset() {
 	*x = CancelDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[194]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11727,7 +12190,7 @@ func (x *CancelDataCleanupResponse) String() string {
 func (*CancelDataCleanupResponse) ProtoMessage() {}
 
 func (x *CancelDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[194]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11740,7 +12203,7 @@ func (x *CancelDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*CancelDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{187}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{194}
 }
 
 func (x *CancelDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -12494,7 +12957,7 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\bdatasets\x18\x04 \x03(\v2\x1e.ezdr.portal.v1.DatasetCleanupR\bdatasets\x12!\n" +
 	"\frelease_jobs\x18\x05 \x03(\tR\vreleaseJobs\x12#\n" +
 	"\rreclaim_bytes\x18\x06 \x01(\x04R\freclaimBytes\x12\x14\n" +
-	"\x05notes\x18\a \x03(\tR\x05notes\"\xa3\x02\n" +
+	"\x05notes\x18\a \x03(\tR\x05notes\"\xe8\x02\n" +
 	"\x0eDatasetCleanup\x12\x18\n" +
 	"\adataset\x18\x01 \x01(\tR\adataset\x12\x18\n" +
 	"\adestroy\x18\x02 \x01(\bR\adestroy\x12\x16\n" +
@@ -12504,7 +12967,11 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\tsnapshots\x18\x06 \x01(\rR\tsnapshots\x12\x1c\n" +
 	"\tbookmarks\x18\a \x01(\rR\tbookmarks\x12\x18\n" +
 	"\askipped\x18\b \x03(\tR\askipped\x12\x1a\n" +
-	"\bproblems\x18\t \x03(\tR\bproblems\"\xe1\x03\n" +
+	"\bproblems\x18\t \x03(\tR\bproblems\x12!\n" +
+	"\frelease_jobs\x18\n" +
+	" \x03(\tR\vreleaseJobs\x12 \n" +
+	"\fheld_by_jobs\x18\v \x01(\rR\n" +
+	"heldByJobs\"\xe1\x03\n" +
 	"\vDataCleanup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\aplan_id\x18\x02 \x01(\tR\x06planId\x123\n" +
@@ -12527,7 +12994,30 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\x1dPreviewTakeoverCleanupRequest\x12\x17\n" +
 	"\aplan_id\x18\x01 \x01(\tR\x06planId\"^\n" +
 	"\x1ePreviewTakeoverCleanupResponse\x12<\n" +
-	"\apreview\x18\x01 \x01(\v2\".ezdr.portal.v1.DataCleanupPreviewR\apreview\"g\n" +
+	"\apreview\x18\x01 \x01(\v2\".ezdr.portal.v1.DataCleanupPreviewR\apreview\"\xbd\x01\n" +
+	"\x0fLeftoverReplica\x12\x18\n" +
+	"\adataset\x18\x01 \x01(\tR\adataset\x12\x12\n" +
+	"\x04vmid\x18\x02 \x01(\rR\x04vmid\x126\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x1e.ezdr.portal.v1.LeftoverReasonR\x06reason\x12\x1d\n" +
+	"\n" +
+	"used_bytes\x18\x04 \x01(\x04R\tusedBytes\x12%\n" +
+	"\x0esource_dataset\x18\x05 \x01(\tR\rsourceDataset\"6\n" +
+	"\x1bListLeftoverReplicasRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\"[\n" +
+	"\x1cListLeftoverReplicasResponse\x12;\n" +
+	"\breplicas\x18\x01 \x03(\v2\x1f.ezdr.portal.v1.LeftoverReplicaR\breplicas\"U\n" +
+	"\x1ePreviewLeftoverDeletionRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x1a\n" +
+	"\bdatasets\x18\x02 \x03(\tR\bdatasets\"_\n" +
+	"\x1fPreviewLeftoverDeletionResponse\x12<\n" +
+	"\apreview\x18\x01 \x01(\v2\".ezdr.portal.v1.DataCleanupPreviewR\apreview\"\xa7\x01\n" +
+	"\x1cStartLeftoverDeletionRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x1a\n" +
+	"\bdatasets\x18\x02 \x03(\tR\bdatasets\x12/\n" +
+	"\x13preview_fingerprint\x18\x03 \x01(\tR\x12previewFingerprint\x12!\n" +
+	"\fconfirm_name\x18\x04 \x01(\tR\vconfirmName\"V\n" +
+	"\x1dStartLeftoverDeletionResponse\x125\n" +
+	"\acleanup\x18\x01 \x01(\v2\x1b.ezdr.portal.v1.DataCleanupR\acleanup\"g\n" +
 	"\x1bStartTakeoverCleanupRequest\x12\x17\n" +
 	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12/\n" +
 	"\x13preview_fingerprint\x18\x02 \x01(\tR\x12previewFingerprint\"U\n" +
@@ -12612,17 +13102,24 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\x17OPERATION_KIND_TAKEOVER\x10\x01\x12\x17\n" +
 	"\x13OPERATION_KIND_TEST\x10\x02\x12\x1b\n" +
 	"\x17OPERATION_KIND_FAILOVER\x10\x03\x12\x1b\n" +
-	"\x17OPERATION_KIND_FAILBACK\x10\x04*p\n" +
+	"\x17OPERATION_KIND_FAILBACK\x10\x04*\x91\x01\n" +
 	"\x0fDataCleanupKind\x12!\n" +
 	"\x1dDATA_CLEANUP_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16DATA_CLEANUP_KIND_PLAN\x10\x01\x12\x1e\n" +
-	"\x1aDATA_CLEANUP_KIND_TAKEOVER\x10\x02*\xb8\x01\n" +
+	"\x1aDATA_CLEANUP_KIND_TAKEOVER\x10\x02\x12\x1f\n" +
+	"\x1bDATA_CLEANUP_KIND_LEFTOVERS\x10\x03*\xb8\x01\n" +
 	"\x10DataCleanupState\x12\"\n" +
 	"\x1eDATA_CLEANUP_STATE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aDATA_CLEANUP_STATE_RUNNING\x10\x01\x12 \n" +
 	"\x1cDATA_CLEANUP_STATE_COMPLETED\x10\x02\x12\x1d\n" +
 	"\x19DATA_CLEANUP_STATE_FAILED\x10\x03\x12\x1f\n" +
-	"\x1bDATA_CLEANUP_STATE_CANCELED\x10\x042\xcd\x01\n" +
+	"\x1bDATA_CLEANUP_STATE_CANCELED\x10\x04*\xbd\x01\n" +
+	"\x0eLeftoverReason\x12\x1f\n" +
+	"\x1bLEFTOVER_REASON_UNSPECIFIED\x10\x00\x12%\n" +
+	"!LEFTOVER_REASON_REMOVED_FROM_PLAN\x10\x01\x12\"\n" +
+	"\x1eLEFTOVER_REASON_NOT_ON_PRIMARY\x10\x02\x12 \n" +
+	"\x1cLEFTOVER_REASON_DISK_REMOVED\x10\x03\x12\x1d\n" +
+	"\x19LEFTOVER_REASON_SET_ASIDE\x10\x042\xcd\x01\n" +
 	"\fSetupService\x12_\n" +
 	"\x0eGetSetupStatus\x12%.ezdr.portal.v1.GetSetupStatusRequest\x1a&.ezdr.portal.v1.GetSetupStatusResponse\x12\\\n" +
 	"\rCompleteSetup\x12$.ezdr.portal.v1.CompleteSetupRequest\x1a%.ezdr.portal.v1.CompleteSetupResponse2\xd2\x02\n" +
@@ -12645,7 +13142,7 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\x10RefreshInventory\x12'.ezdr.portal.v1.RefreshInventoryRequest\x1a(.ezdr.portal.v1.RefreshInventoryResponse\x12e\n" +
 	"\x10SetGuestExcluded\x12'.ezdr.portal.v1.SetGuestExcludedRequest\x1a(.ezdr.portal.v1.SetGuestExcludedResponse2r\n" +
 	"\fAuditService\x12b\n" +
-	"\x0fListAuditEvents\x12&.ezdr.portal.v1.ListAuditEventsRequest\x1a'.ezdr.portal.v1.ListAuditEventsResponse2\xc4\x15\n" +
+	"\x0fListAuditEvents\x12&.ezdr.portal.v1.ListAuditEventsRequest\x1a'.ezdr.portal.v1.ListAuditEventsResponse2\xa9\x18\n" +
 	"\vPlanService\x12P\n" +
 	"\tListPlans\x12 .ezdr.portal.v1.ListPlansRequest\x1a!.ezdr.portal.v1.ListPlansResponse\x12J\n" +
 	"\aGetPlan\x12\x1e.ezdr.portal.v1.GetPlanRequest\x1a\x1f.ezdr.portal.v1.GetPlanResponse\x12S\n" +
@@ -12675,7 +13172,10 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\rGetPlanStatus\x12$.ezdr.portal.v1.GetPlanStatusRequest\x1a%.ezdr.portal.v1.GetPlanStatusResponse\x12z\n" +
 	"\x17PreviewPlanDataDeletion\x12..ezdr.portal.v1.PreviewPlanDataDeletionRequest\x1a/.ezdr.portal.v1.PreviewPlanDataDeletionResponse\x12w\n" +
 	"\x16PreviewTakeoverCleanup\x12-.ezdr.portal.v1.PreviewTakeoverCleanupRequest\x1a..ezdr.portal.v1.PreviewTakeoverCleanupResponse\x12q\n" +
-	"\x14StartTakeoverCleanup\x12+.ezdr.portal.v1.StartTakeoverCleanupRequest\x1a,.ezdr.portal.v1.StartTakeoverCleanupResponse\x12_\n" +
+	"\x14StartTakeoverCleanup\x12+.ezdr.portal.v1.StartTakeoverCleanupRequest\x1a,.ezdr.portal.v1.StartTakeoverCleanupResponse\x12q\n" +
+	"\x14ListLeftoverReplicas\x12+.ezdr.portal.v1.ListLeftoverReplicasRequest\x1a,.ezdr.portal.v1.ListLeftoverReplicasResponse\x12z\n" +
+	"\x17PreviewLeftoverDeletion\x12..ezdr.portal.v1.PreviewLeftoverDeletionRequest\x1a/.ezdr.portal.v1.PreviewLeftoverDeletionResponse\x12t\n" +
+	"\x15StartLeftoverDeletion\x12,.ezdr.portal.v1.StartLeftoverDeletionRequest\x1a-.ezdr.portal.v1.StartLeftoverDeletionResponse\x12_\n" +
 	"\x0eGetDataCleanup\x12%.ezdr.portal.v1.GetDataCleanupRequest\x1a&.ezdr.portal.v1.GetDataCleanupResponse\x12e\n" +
 	"\x10RetryDataCleanup\x12'.ezdr.portal.v1.RetryDataCleanupRequest\x1a(.ezdr.portal.v1.RetryDataCleanupResponse\x12h\n" +
 	"\x11CancelDataCleanup\x12(.ezdr.portal.v1.CancelDataCleanupRequest\x1a).ezdr.portal.v1.CancelDataCleanupResponse2\x9d\t\n" +
@@ -12730,8 +13230,8 @@ func file_ezdr_portal_v1_portal_proto_rawDescGZIP() []byte {
 	return file_ezdr_portal_v1_portal_proto_rawDescData
 }
 
-var file_ezdr_portal_v1_portal_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_ezdr_portal_v1_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 191)
+var file_ezdr_portal_v1_portal_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
+var file_ezdr_portal_v1_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 198)
 var file_ezdr_portal_v1_portal_proto_goTypes = []any{
 	(FailoverState)(0),                      // 0: ezdr.portal.v1.FailoverState
 	(FailbackState)(0),                      // 1: ezdr.portal.v1.FailbackState
@@ -12745,529 +13245,547 @@ var file_ezdr_portal_v1_portal_proto_goTypes = []any{
 	(OperationKind)(0),                      // 9: ezdr.portal.v1.OperationKind
 	(DataCleanupKind)(0),                    // 10: ezdr.portal.v1.DataCleanupKind
 	(DataCleanupState)(0),                   // 11: ezdr.portal.v1.DataCleanupState
-	(OverviewTransfer_Direction)(0),         // 12: ezdr.portal.v1.OverviewTransfer.Direction
-	(*GetSetupStatusRequest)(nil),           // 13: ezdr.portal.v1.GetSetupStatusRequest
-	(*GetSetupStatusResponse)(nil),          // 14: ezdr.portal.v1.GetSetupStatusResponse
-	(*CompleteSetupRequest)(nil),            // 15: ezdr.portal.v1.CompleteSetupRequest
-	(*CompleteSetupResponse)(nil),           // 16: ezdr.portal.v1.CompleteSetupResponse
-	(*LoginRequest)(nil),                    // 17: ezdr.portal.v1.LoginRequest
-	(*LoginResponse)(nil),                   // 18: ezdr.portal.v1.LoginResponse
-	(*TotpSetup)(nil),                       // 19: ezdr.portal.v1.TotpSetup
-	(*VerifyTotpRequest)(nil),               // 20: ezdr.portal.v1.VerifyTotpRequest
-	(*VerifyTotpResponse)(nil),              // 21: ezdr.portal.v1.VerifyTotpResponse
-	(*LogoutRequest)(nil),                   // 22: ezdr.portal.v1.LogoutRequest
-	(*LogoutResponse)(nil),                  // 23: ezdr.portal.v1.LogoutResponse
-	(*GetCurrentUserRequest)(nil),           // 24: ezdr.portal.v1.GetCurrentUserRequest
-	(*GetCurrentUserResponse)(nil),          // 25: ezdr.portal.v1.GetCurrentUserResponse
-	(*User)(nil),                            // 26: ezdr.portal.v1.User
-	(*CreateTokenRequest)(nil),              // 27: ezdr.portal.v1.CreateTokenRequest
-	(*CreateTokenResponse)(nil),             // 28: ezdr.portal.v1.CreateTokenResponse
-	(*ListTokensRequest)(nil),               // 29: ezdr.portal.v1.ListTokensRequest
-	(*ListTokensResponse)(nil),              // 30: ezdr.portal.v1.ListTokensResponse
-	(*RevokeTokenRequest)(nil),              // 31: ezdr.portal.v1.RevokeTokenRequest
-	(*RevokeTokenResponse)(nil),             // 32: ezdr.portal.v1.RevokeTokenResponse
-	(*EnrollmentToken)(nil),                 // 33: ezdr.portal.v1.EnrollmentToken
-	(*GetHostInventoryRequest)(nil),         // 34: ezdr.portal.v1.GetHostInventoryRequest
-	(*GetHostInventoryResponse)(nil),        // 35: ezdr.portal.v1.GetHostInventoryResponse
-	(*GuestExclusion)(nil),                  // 36: ezdr.portal.v1.GuestExclusion
-	(*SetGuestExcludedRequest)(nil),         // 37: ezdr.portal.v1.SetGuestExcludedRequest
-	(*SetGuestExcludedResponse)(nil),        // 38: ezdr.portal.v1.SetGuestExcludedResponse
-	(*PlanRef)(nil),                         // 39: ezdr.portal.v1.PlanRef
-	(*RefreshInventoryRequest)(nil),         // 40: ezdr.portal.v1.RefreshInventoryRequest
-	(*RefreshInventoryResponse)(nil),        // 41: ezdr.portal.v1.RefreshInventoryResponse
-	(*ListHostsRequest)(nil),                // 42: ezdr.portal.v1.ListHostsRequest
-	(*ListHostsResponse)(nil),               // 43: ezdr.portal.v1.ListHostsResponse
-	(*DeleteHostRequest)(nil),               // 44: ezdr.portal.v1.DeleteHostRequest
-	(*DeleteHostResponse)(nil),              // 45: ezdr.portal.v1.DeleteHostResponse
-	(*Host)(nil),                            // 46: ezdr.portal.v1.Host
-	(*ListAuditEventsRequest)(nil),          // 47: ezdr.portal.v1.ListAuditEventsRequest
-	(*ListAuditEventsResponse)(nil),         // 48: ezdr.portal.v1.ListAuditEventsResponse
-	(*AuditEvent)(nil),                      // 49: ezdr.portal.v1.AuditEvent
-	(*GetFailoverOptionsRequest)(nil),       // 50: ezdr.portal.v1.GetFailoverOptionsRequest
-	(*GetFailoverOptionsResponse)(nil),      // 51: ezdr.portal.v1.GetFailoverOptionsResponse
-	(*StartFailoverRequest)(nil),            // 52: ezdr.portal.v1.StartFailoverRequest
-	(*StartFailoverResponse)(nil),           // 53: ezdr.portal.v1.StartFailoverResponse
-	(*GetFailoverRequest)(nil),              // 54: ezdr.portal.v1.GetFailoverRequest
-	(*ListFailoversRequest)(nil),            // 55: ezdr.portal.v1.ListFailoversRequest
-	(*ListFailoversResponse)(nil),           // 56: ezdr.portal.v1.ListFailoversResponse
-	(*GetFailoverResponse)(nil),             // 57: ezdr.portal.v1.GetFailoverResponse
-	(*ConfirmFailoverRequest)(nil),          // 58: ezdr.portal.v1.ConfirmFailoverRequest
-	(*ConfirmFailoverResponse)(nil),         // 59: ezdr.portal.v1.ConfirmFailoverResponse
-	(*RetryFailoverRequest)(nil),            // 60: ezdr.portal.v1.RetryFailoverRequest
-	(*RetryFailoverResponse)(nil),           // 61: ezdr.portal.v1.RetryFailoverResponse
-	(*Failover)(nil),                        // 62: ezdr.portal.v1.Failover
-	(*RunFailbackPreflightRequest)(nil),     // 63: ezdr.portal.v1.RunFailbackPreflightRequest
-	(*RunFailbackPreflightResponse)(nil),    // 64: ezdr.portal.v1.RunFailbackPreflightResponse
-	(*FailbackPreflight)(nil),               // 65: ezdr.portal.v1.FailbackPreflight
-	(*FailbackDataset)(nil),                 // 66: ezdr.portal.v1.FailbackDataset
-	(*StartFailbackRequest)(nil),            // 67: ezdr.portal.v1.StartFailbackRequest
-	(*StartFailbackResponse)(nil),           // 68: ezdr.portal.v1.StartFailbackResponse
-	(*GetFailbackRequest)(nil),              // 69: ezdr.portal.v1.GetFailbackRequest
-	(*ListFailbacksRequest)(nil),            // 70: ezdr.portal.v1.ListFailbacksRequest
-	(*ListFailbacksResponse)(nil),           // 71: ezdr.portal.v1.ListFailbacksResponse
-	(*GetFailbackResponse)(nil),             // 72: ezdr.portal.v1.GetFailbackResponse
-	(*ConfirmFailbackRequest)(nil),          // 73: ezdr.portal.v1.ConfirmFailbackRequest
-	(*ConfirmFailbackResponse)(nil),         // 74: ezdr.portal.v1.ConfirmFailbackResponse
-	(*RetryFailbackRequest)(nil),            // 75: ezdr.portal.v1.RetryFailbackRequest
-	(*RetryFailbackResponse)(nil),           // 76: ezdr.portal.v1.RetryFailbackResponse
-	(*Failback)(nil),                        // 77: ezdr.portal.v1.Failback
-	(*FailbackRound)(nil),                   // 78: ezdr.portal.v1.FailbackRound
-	(*DnsRecordSwitch)(nil),                 // 79: ezdr.portal.v1.DnsRecordSwitch
-	(*GetDnsSettingsRequest)(nil),           // 80: ezdr.portal.v1.GetDnsSettingsRequest
-	(*GetDnsSettingsResponse)(nil),          // 81: ezdr.portal.v1.GetDnsSettingsResponse
-	(*UpdateDnsSettingsRequest)(nil),        // 82: ezdr.portal.v1.UpdateDnsSettingsRequest
-	(*UpdateDnsSettingsResponse)(nil),       // 83: ezdr.portal.v1.UpdateDnsSettingsResponse
-	(*TestDnsSettingsRequest)(nil),          // 84: ezdr.portal.v1.TestDnsSettingsRequest
-	(*TestDnsSettingsResponse)(nil),         // 85: ezdr.portal.v1.TestDnsSettingsResponse
-	(*GetPlanDnsStatusRequest)(nil),         // 86: ezdr.portal.v1.GetPlanDnsStatusRequest
-	(*GetPlanDnsStatusResponse)(nil),        // 87: ezdr.portal.v1.GetPlanDnsStatusResponse
-	(*CheckPlanDnsRequest)(nil),             // 88: ezdr.portal.v1.CheckPlanDnsRequest
-	(*CheckPlanDnsResponse)(nil),            // 89: ezdr.portal.v1.CheckPlanDnsResponse
-	(*PlanDnsStatus)(nil),                   // 90: ezdr.portal.v1.PlanDnsStatus
-	(*DnsRecordStatus)(nil),                 // 91: ezdr.portal.v1.DnsRecordStatus
-	(*GetTestOptionsRequest)(nil),           // 92: ezdr.portal.v1.GetTestOptionsRequest
-	(*GetTestOptionsResponse)(nil),          // 93: ezdr.portal.v1.GetTestOptionsResponse
-	(*TestGuestOption)(nil),                 // 94: ezdr.portal.v1.TestGuestOption
-	(*TestPointInTime)(nil),                 // 95: ezdr.portal.v1.TestPointInTime
-	(*StartTestRequest)(nil),                // 96: ezdr.portal.v1.StartTestRequest
-	(*StartTestResponse)(nil),               // 97: ezdr.portal.v1.StartTestResponse
-	(*GetTestRequest)(nil),                  // 98: ezdr.portal.v1.GetTestRequest
-	(*GetTestResponse)(nil),                 // 99: ezdr.portal.v1.GetTestResponse
-	(*ListTestsRequest)(nil),                // 100: ezdr.portal.v1.ListTestsRequest
-	(*ListTestsResponse)(nil),               // 101: ezdr.portal.v1.ListTestsResponse
-	(*ExtendTestRequest)(nil),               // 102: ezdr.portal.v1.ExtendTestRequest
-	(*ExtendTestResponse)(nil),              // 103: ezdr.portal.v1.ExtendTestResponse
-	(*EndTestRequest)(nil),                  // 104: ezdr.portal.v1.EndTestRequest
-	(*EndTestResponse)(nil),                 // 105: ezdr.portal.v1.EndTestResponse
-	(*SetTestVerdictRequest)(nil),           // 106: ezdr.portal.v1.SetTestVerdictRequest
-	(*SetTestVerdictResponse)(nil),          // 107: ezdr.portal.v1.SetTestVerdictResponse
-	(*TestRun)(nil),                         // 108: ezdr.portal.v1.TestRun
-	(*TestRunGuest)(nil),                    // 109: ezdr.portal.v1.TestRunGuest
-	(*PlanHealth)(nil),                      // 110: ezdr.portal.v1.PlanHealth
-	(*DatasetHealth)(nil),                   // 111: ezdr.portal.v1.DatasetHealth
-	(*SetReplicaAsideRequest)(nil),          // 112: ezdr.portal.v1.SetReplicaAsideRequest
-	(*SetReplicaAsideResponse)(nil),         // 113: ezdr.portal.v1.SetReplicaAsideResponse
-	(*GetPlanStatusRequest)(nil),            // 114: ezdr.portal.v1.GetPlanStatusRequest
-	(*GetPlanStatusResponse)(nil),           // 115: ezdr.portal.v1.GetPlanStatusResponse
-	(*SmtpSettings)(nil),                    // 116: ezdr.portal.v1.SmtpSettings
-	(*Webhook)(nil),                         // 117: ezdr.portal.v1.Webhook
-	(*AlertSettings)(nil),                   // 118: ezdr.portal.v1.AlertSettings
-	(*GetAlertSettingsRequest)(nil),         // 119: ezdr.portal.v1.GetAlertSettingsRequest
-	(*GetAlertSettingsResponse)(nil),        // 120: ezdr.portal.v1.GetAlertSettingsResponse
-	(*UpdateAlertSettingsRequest)(nil),      // 121: ezdr.portal.v1.UpdateAlertSettingsRequest
-	(*UpdateAlertSettingsResponse)(nil),     // 122: ezdr.portal.v1.UpdateAlertSettingsResponse
-	(*SendTestAlertRequest)(nil),            // 123: ezdr.portal.v1.SendTestAlertRequest
-	(*SendTestAlertResponse)(nil),           // 124: ezdr.portal.v1.SendTestAlertResponse
-	(*Alert)(nil),                           // 125: ezdr.portal.v1.Alert
-	(*ListAlertsRequest)(nil),               // 126: ezdr.portal.v1.ListAlertsRequest
-	(*ListAlertsResponse)(nil),              // 127: ezdr.portal.v1.ListAlertsResponse
-	(*HostChanges)(nil),                     // 128: ezdr.portal.v1.HostChanges
-	(*PreviewPlanChangesRequest)(nil),       // 129: ezdr.portal.v1.PreviewPlanChangesRequest
-	(*PreviewPlanChangesResponse)(nil),      // 130: ezdr.portal.v1.PreviewPlanChangesResponse
-	(*ActivatePlanRequest)(nil),             // 131: ezdr.portal.v1.ActivatePlanRequest
-	(*ActivatePlanResponse)(nil),            // 132: ezdr.portal.v1.ActivatePlanResponse
-	(*ApplyPlanChangesRequest)(nil),         // 133: ezdr.portal.v1.ApplyPlanChangesRequest
-	(*ApplyPlanChangesResponse)(nil),        // 134: ezdr.portal.v1.ApplyPlanChangesResponse
-	(*DiscardPlanChangesRequest)(nil),       // 135: ezdr.portal.v1.DiscardPlanChangesRequest
-	(*DiscardPlanChangesResponse)(nil),      // 136: ezdr.portal.v1.DiscardPlanChangesResponse
-	(*PausePlanRequest)(nil),                // 137: ezdr.portal.v1.PausePlanRequest
-	(*PausePlanResponse)(nil),               // 138: ezdr.portal.v1.PausePlanResponse
-	(*ResumePlanRequest)(nil),               // 139: ezdr.portal.v1.ResumePlanRequest
-	(*ResumePlanResponse)(nil),              // 140: ezdr.portal.v1.ResumePlanResponse
-	(*DeactivatePlanRequest)(nil),           // 141: ezdr.portal.v1.DeactivatePlanRequest
-	(*DeactivatePlanResponse)(nil),          // 142: ezdr.portal.v1.DeactivatePlanResponse
-	(*Plan)(nil),                            // 143: ezdr.portal.v1.Plan
-	(*HostApplyStatus)(nil),                 // 144: ezdr.portal.v1.HostApplyStatus
-	(*PlanSummary)(nil),                     // 145: ezdr.portal.v1.PlanSummary
-	(*ListPlansRequest)(nil),                // 146: ezdr.portal.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),               // 147: ezdr.portal.v1.ListPlansResponse
-	(*GetPlanRequest)(nil),                  // 148: ezdr.portal.v1.GetPlanRequest
-	(*GetPlanResponse)(nil),                 // 149: ezdr.portal.v1.GetPlanResponse
-	(*CreatePlanRequest)(nil),               // 150: ezdr.portal.v1.CreatePlanRequest
-	(*CreatePlanResponse)(nil),              // 151: ezdr.portal.v1.CreatePlanResponse
-	(*UpdatePlanRequest)(nil),               // 152: ezdr.portal.v1.UpdatePlanRequest
-	(*UpdatePlanResponse)(nil),              // 153: ezdr.portal.v1.UpdatePlanResponse
-	(*DeletePlanRequest)(nil),               // 154: ezdr.portal.v1.DeletePlanRequest
-	(*DeletePlanResponse)(nil),              // 155: ezdr.portal.v1.DeletePlanResponse
-	(*ValidatePlanRequest)(nil),             // 156: ezdr.portal.v1.ValidatePlanRequest
-	(*ValidatePlanResponse)(nil),            // 157: ezdr.portal.v1.ValidatePlanResponse
-	(*SuggestPlanRequest)(nil),              // 158: ezdr.portal.v1.SuggestPlanRequest
-	(*SuggestPlanResponse)(nil),             // 159: ezdr.portal.v1.SuggestPlanResponse
-	(*ListZreplSetupsRequest)(nil),          // 160: ezdr.portal.v1.ListZreplSetupsRequest
-	(*ListZreplSetupsResponse)(nil),         // 161: ezdr.portal.v1.ListZreplSetupsResponse
-	(*ZreplSetup)(nil),                      // 162: ezdr.portal.v1.ZreplSetup
-	(*AdoptZreplSetupRequest)(nil),          // 163: ezdr.portal.v1.AdoptZreplSetupRequest
-	(*AdoptZreplSetupResponse)(nil),         // 164: ezdr.portal.v1.AdoptZreplSetupResponse
-	(*RunTakeoverPreflightRequest)(nil),     // 165: ezdr.portal.v1.RunTakeoverPreflightRequest
-	(*RunTakeoverPreflightResponse)(nil),    // 166: ezdr.portal.v1.RunTakeoverPreflightResponse
-	(*StartTakeoverRequest)(nil),            // 167: ezdr.portal.v1.StartTakeoverRequest
-	(*StartTakeoverResponse)(nil),           // 168: ezdr.portal.v1.StartTakeoverResponse
-	(*RetryTakeoverRollbackRequest)(nil),    // 169: ezdr.portal.v1.RetryTakeoverRollbackRequest
-	(*RetryTakeoverRollbackResponse)(nil),   // 170: ezdr.portal.v1.RetryTakeoverRollbackResponse
-	(*GetTakeoverRequest)(nil),              // 171: ezdr.portal.v1.GetTakeoverRequest
-	(*GetTakeoverResponse)(nil),             // 172: ezdr.portal.v1.GetTakeoverResponse
-	(*Takeover)(nil),                        // 173: ezdr.portal.v1.Takeover
-	(*TakeoverPreflight)(nil),               // 174: ezdr.portal.v1.TakeoverPreflight
-	(*TakeoverDataset)(nil),                 // 175: ezdr.portal.v1.TakeoverDataset
-	(*TakeoverStep)(nil),                    // 176: ezdr.portal.v1.TakeoverStep
-	(*GetOverviewRequest)(nil),              // 177: ezdr.portal.v1.GetOverviewRequest
-	(*GetOverviewResponse)(nil),             // 178: ezdr.portal.v1.GetOverviewResponse
-	(*OverviewHost)(nil),                    // 179: ezdr.portal.v1.OverviewHost
-	(*OverviewGuest)(nil),                   // 180: ezdr.portal.v1.OverviewGuest
-	(*OverviewPlan)(nil),                    // 181: ezdr.portal.v1.OverviewPlan
-	(*OverviewGuestReplication)(nil),        // 182: ezdr.portal.v1.OverviewGuestReplication
-	(*OverviewTransfer)(nil),                // 183: ezdr.portal.v1.OverviewTransfer
-	(*OverviewOperation)(nil),               // 184: ezdr.portal.v1.OverviewOperation
-	(*DataCleanupPreview)(nil),              // 185: ezdr.portal.v1.DataCleanupPreview
-	(*HostDataCleanup)(nil),                 // 186: ezdr.portal.v1.HostDataCleanup
-	(*DatasetCleanup)(nil),                  // 187: ezdr.portal.v1.DatasetCleanup
-	(*DataCleanup)(nil),                     // 188: ezdr.portal.v1.DataCleanup
-	(*PreviewPlanDataDeletionRequest)(nil),  // 189: ezdr.portal.v1.PreviewPlanDataDeletionRequest
-	(*PreviewPlanDataDeletionResponse)(nil), // 190: ezdr.portal.v1.PreviewPlanDataDeletionResponse
-	(*PreviewTakeoverCleanupRequest)(nil),   // 191: ezdr.portal.v1.PreviewTakeoverCleanupRequest
-	(*PreviewTakeoverCleanupResponse)(nil),  // 192: ezdr.portal.v1.PreviewTakeoverCleanupResponse
-	(*StartTakeoverCleanupRequest)(nil),     // 193: ezdr.portal.v1.StartTakeoverCleanupRequest
-	(*StartTakeoverCleanupResponse)(nil),    // 194: ezdr.portal.v1.StartTakeoverCleanupResponse
-	(*GetDataCleanupRequest)(nil),           // 195: ezdr.portal.v1.GetDataCleanupRequest
-	(*GetDataCleanupResponse)(nil),          // 196: ezdr.portal.v1.GetDataCleanupResponse
-	(*RetryDataCleanupRequest)(nil),         // 197: ezdr.portal.v1.RetryDataCleanupRequest
-	(*RetryDataCleanupResponse)(nil),        // 198: ezdr.portal.v1.RetryDataCleanupResponse
-	(*CancelDataCleanupRequest)(nil),        // 199: ezdr.portal.v1.CancelDataCleanupRequest
-	(*CancelDataCleanupResponse)(nil),       // 200: ezdr.portal.v1.CancelDataCleanupResponse
-	nil,                                     // 201: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
-	nil,                                     // 202: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
-	nil,                                     // 203: ezdr.portal.v1.Failback.SyncedEntry
-	(*timestamppb.Timestamp)(nil),           // 204: google.protobuf.Timestamp
-	(*v1.Inventory)(nil),                    // 205: ezdr.inventory.v1.Inventory
-	(*v11.Issue)(nil),                       // 206: ezdr.plan.v1.Issue
-	(*v11.PlanSpec)(nil),                    // 207: ezdr.plan.v1.PlanSpec
-	(*v1.ZreplJob)(nil),                     // 208: ezdr.inventory.v1.ZreplJob
-	(v1.GuestType)(0),                       // 209: ezdr.inventory.v1.GuestType
+	(LeftoverReason)(0),                     // 12: ezdr.portal.v1.LeftoverReason
+	(OverviewTransfer_Direction)(0),         // 13: ezdr.portal.v1.OverviewTransfer.Direction
+	(*GetSetupStatusRequest)(nil),           // 14: ezdr.portal.v1.GetSetupStatusRequest
+	(*GetSetupStatusResponse)(nil),          // 15: ezdr.portal.v1.GetSetupStatusResponse
+	(*CompleteSetupRequest)(nil),            // 16: ezdr.portal.v1.CompleteSetupRequest
+	(*CompleteSetupResponse)(nil),           // 17: ezdr.portal.v1.CompleteSetupResponse
+	(*LoginRequest)(nil),                    // 18: ezdr.portal.v1.LoginRequest
+	(*LoginResponse)(nil),                   // 19: ezdr.portal.v1.LoginResponse
+	(*TotpSetup)(nil),                       // 20: ezdr.portal.v1.TotpSetup
+	(*VerifyTotpRequest)(nil),               // 21: ezdr.portal.v1.VerifyTotpRequest
+	(*VerifyTotpResponse)(nil),              // 22: ezdr.portal.v1.VerifyTotpResponse
+	(*LogoutRequest)(nil),                   // 23: ezdr.portal.v1.LogoutRequest
+	(*LogoutResponse)(nil),                  // 24: ezdr.portal.v1.LogoutResponse
+	(*GetCurrentUserRequest)(nil),           // 25: ezdr.portal.v1.GetCurrentUserRequest
+	(*GetCurrentUserResponse)(nil),          // 26: ezdr.portal.v1.GetCurrentUserResponse
+	(*User)(nil),                            // 27: ezdr.portal.v1.User
+	(*CreateTokenRequest)(nil),              // 28: ezdr.portal.v1.CreateTokenRequest
+	(*CreateTokenResponse)(nil),             // 29: ezdr.portal.v1.CreateTokenResponse
+	(*ListTokensRequest)(nil),               // 30: ezdr.portal.v1.ListTokensRequest
+	(*ListTokensResponse)(nil),              // 31: ezdr.portal.v1.ListTokensResponse
+	(*RevokeTokenRequest)(nil),              // 32: ezdr.portal.v1.RevokeTokenRequest
+	(*RevokeTokenResponse)(nil),             // 33: ezdr.portal.v1.RevokeTokenResponse
+	(*EnrollmentToken)(nil),                 // 34: ezdr.portal.v1.EnrollmentToken
+	(*GetHostInventoryRequest)(nil),         // 35: ezdr.portal.v1.GetHostInventoryRequest
+	(*GetHostInventoryResponse)(nil),        // 36: ezdr.portal.v1.GetHostInventoryResponse
+	(*GuestExclusion)(nil),                  // 37: ezdr.portal.v1.GuestExclusion
+	(*SetGuestExcludedRequest)(nil),         // 38: ezdr.portal.v1.SetGuestExcludedRequest
+	(*SetGuestExcludedResponse)(nil),        // 39: ezdr.portal.v1.SetGuestExcludedResponse
+	(*PlanRef)(nil),                         // 40: ezdr.portal.v1.PlanRef
+	(*RefreshInventoryRequest)(nil),         // 41: ezdr.portal.v1.RefreshInventoryRequest
+	(*RefreshInventoryResponse)(nil),        // 42: ezdr.portal.v1.RefreshInventoryResponse
+	(*ListHostsRequest)(nil),                // 43: ezdr.portal.v1.ListHostsRequest
+	(*ListHostsResponse)(nil),               // 44: ezdr.portal.v1.ListHostsResponse
+	(*DeleteHostRequest)(nil),               // 45: ezdr.portal.v1.DeleteHostRequest
+	(*DeleteHostResponse)(nil),              // 46: ezdr.portal.v1.DeleteHostResponse
+	(*Host)(nil),                            // 47: ezdr.portal.v1.Host
+	(*ListAuditEventsRequest)(nil),          // 48: ezdr.portal.v1.ListAuditEventsRequest
+	(*ListAuditEventsResponse)(nil),         // 49: ezdr.portal.v1.ListAuditEventsResponse
+	(*AuditEvent)(nil),                      // 50: ezdr.portal.v1.AuditEvent
+	(*GetFailoverOptionsRequest)(nil),       // 51: ezdr.portal.v1.GetFailoverOptionsRequest
+	(*GetFailoverOptionsResponse)(nil),      // 52: ezdr.portal.v1.GetFailoverOptionsResponse
+	(*StartFailoverRequest)(nil),            // 53: ezdr.portal.v1.StartFailoverRequest
+	(*StartFailoverResponse)(nil),           // 54: ezdr.portal.v1.StartFailoverResponse
+	(*GetFailoverRequest)(nil),              // 55: ezdr.portal.v1.GetFailoverRequest
+	(*ListFailoversRequest)(nil),            // 56: ezdr.portal.v1.ListFailoversRequest
+	(*ListFailoversResponse)(nil),           // 57: ezdr.portal.v1.ListFailoversResponse
+	(*GetFailoverResponse)(nil),             // 58: ezdr.portal.v1.GetFailoverResponse
+	(*ConfirmFailoverRequest)(nil),          // 59: ezdr.portal.v1.ConfirmFailoverRequest
+	(*ConfirmFailoverResponse)(nil),         // 60: ezdr.portal.v1.ConfirmFailoverResponse
+	(*RetryFailoverRequest)(nil),            // 61: ezdr.portal.v1.RetryFailoverRequest
+	(*RetryFailoverResponse)(nil),           // 62: ezdr.portal.v1.RetryFailoverResponse
+	(*Failover)(nil),                        // 63: ezdr.portal.v1.Failover
+	(*RunFailbackPreflightRequest)(nil),     // 64: ezdr.portal.v1.RunFailbackPreflightRequest
+	(*RunFailbackPreflightResponse)(nil),    // 65: ezdr.portal.v1.RunFailbackPreflightResponse
+	(*FailbackPreflight)(nil),               // 66: ezdr.portal.v1.FailbackPreflight
+	(*FailbackDataset)(nil),                 // 67: ezdr.portal.v1.FailbackDataset
+	(*StartFailbackRequest)(nil),            // 68: ezdr.portal.v1.StartFailbackRequest
+	(*StartFailbackResponse)(nil),           // 69: ezdr.portal.v1.StartFailbackResponse
+	(*GetFailbackRequest)(nil),              // 70: ezdr.portal.v1.GetFailbackRequest
+	(*ListFailbacksRequest)(nil),            // 71: ezdr.portal.v1.ListFailbacksRequest
+	(*ListFailbacksResponse)(nil),           // 72: ezdr.portal.v1.ListFailbacksResponse
+	(*GetFailbackResponse)(nil),             // 73: ezdr.portal.v1.GetFailbackResponse
+	(*ConfirmFailbackRequest)(nil),          // 74: ezdr.portal.v1.ConfirmFailbackRequest
+	(*ConfirmFailbackResponse)(nil),         // 75: ezdr.portal.v1.ConfirmFailbackResponse
+	(*RetryFailbackRequest)(nil),            // 76: ezdr.portal.v1.RetryFailbackRequest
+	(*RetryFailbackResponse)(nil),           // 77: ezdr.portal.v1.RetryFailbackResponse
+	(*Failback)(nil),                        // 78: ezdr.portal.v1.Failback
+	(*FailbackRound)(nil),                   // 79: ezdr.portal.v1.FailbackRound
+	(*DnsRecordSwitch)(nil),                 // 80: ezdr.portal.v1.DnsRecordSwitch
+	(*GetDnsSettingsRequest)(nil),           // 81: ezdr.portal.v1.GetDnsSettingsRequest
+	(*GetDnsSettingsResponse)(nil),          // 82: ezdr.portal.v1.GetDnsSettingsResponse
+	(*UpdateDnsSettingsRequest)(nil),        // 83: ezdr.portal.v1.UpdateDnsSettingsRequest
+	(*UpdateDnsSettingsResponse)(nil),       // 84: ezdr.portal.v1.UpdateDnsSettingsResponse
+	(*TestDnsSettingsRequest)(nil),          // 85: ezdr.portal.v1.TestDnsSettingsRequest
+	(*TestDnsSettingsResponse)(nil),         // 86: ezdr.portal.v1.TestDnsSettingsResponse
+	(*GetPlanDnsStatusRequest)(nil),         // 87: ezdr.portal.v1.GetPlanDnsStatusRequest
+	(*GetPlanDnsStatusResponse)(nil),        // 88: ezdr.portal.v1.GetPlanDnsStatusResponse
+	(*CheckPlanDnsRequest)(nil),             // 89: ezdr.portal.v1.CheckPlanDnsRequest
+	(*CheckPlanDnsResponse)(nil),            // 90: ezdr.portal.v1.CheckPlanDnsResponse
+	(*PlanDnsStatus)(nil),                   // 91: ezdr.portal.v1.PlanDnsStatus
+	(*DnsRecordStatus)(nil),                 // 92: ezdr.portal.v1.DnsRecordStatus
+	(*GetTestOptionsRequest)(nil),           // 93: ezdr.portal.v1.GetTestOptionsRequest
+	(*GetTestOptionsResponse)(nil),          // 94: ezdr.portal.v1.GetTestOptionsResponse
+	(*TestGuestOption)(nil),                 // 95: ezdr.portal.v1.TestGuestOption
+	(*TestPointInTime)(nil),                 // 96: ezdr.portal.v1.TestPointInTime
+	(*StartTestRequest)(nil),                // 97: ezdr.portal.v1.StartTestRequest
+	(*StartTestResponse)(nil),               // 98: ezdr.portal.v1.StartTestResponse
+	(*GetTestRequest)(nil),                  // 99: ezdr.portal.v1.GetTestRequest
+	(*GetTestResponse)(nil),                 // 100: ezdr.portal.v1.GetTestResponse
+	(*ListTestsRequest)(nil),                // 101: ezdr.portal.v1.ListTestsRequest
+	(*ListTestsResponse)(nil),               // 102: ezdr.portal.v1.ListTestsResponse
+	(*ExtendTestRequest)(nil),               // 103: ezdr.portal.v1.ExtendTestRequest
+	(*ExtendTestResponse)(nil),              // 104: ezdr.portal.v1.ExtendTestResponse
+	(*EndTestRequest)(nil),                  // 105: ezdr.portal.v1.EndTestRequest
+	(*EndTestResponse)(nil),                 // 106: ezdr.portal.v1.EndTestResponse
+	(*SetTestVerdictRequest)(nil),           // 107: ezdr.portal.v1.SetTestVerdictRequest
+	(*SetTestVerdictResponse)(nil),          // 108: ezdr.portal.v1.SetTestVerdictResponse
+	(*TestRun)(nil),                         // 109: ezdr.portal.v1.TestRun
+	(*TestRunGuest)(nil),                    // 110: ezdr.portal.v1.TestRunGuest
+	(*PlanHealth)(nil),                      // 111: ezdr.portal.v1.PlanHealth
+	(*DatasetHealth)(nil),                   // 112: ezdr.portal.v1.DatasetHealth
+	(*SetReplicaAsideRequest)(nil),          // 113: ezdr.portal.v1.SetReplicaAsideRequest
+	(*SetReplicaAsideResponse)(nil),         // 114: ezdr.portal.v1.SetReplicaAsideResponse
+	(*GetPlanStatusRequest)(nil),            // 115: ezdr.portal.v1.GetPlanStatusRequest
+	(*GetPlanStatusResponse)(nil),           // 116: ezdr.portal.v1.GetPlanStatusResponse
+	(*SmtpSettings)(nil),                    // 117: ezdr.portal.v1.SmtpSettings
+	(*Webhook)(nil),                         // 118: ezdr.portal.v1.Webhook
+	(*AlertSettings)(nil),                   // 119: ezdr.portal.v1.AlertSettings
+	(*GetAlertSettingsRequest)(nil),         // 120: ezdr.portal.v1.GetAlertSettingsRequest
+	(*GetAlertSettingsResponse)(nil),        // 121: ezdr.portal.v1.GetAlertSettingsResponse
+	(*UpdateAlertSettingsRequest)(nil),      // 122: ezdr.portal.v1.UpdateAlertSettingsRequest
+	(*UpdateAlertSettingsResponse)(nil),     // 123: ezdr.portal.v1.UpdateAlertSettingsResponse
+	(*SendTestAlertRequest)(nil),            // 124: ezdr.portal.v1.SendTestAlertRequest
+	(*SendTestAlertResponse)(nil),           // 125: ezdr.portal.v1.SendTestAlertResponse
+	(*Alert)(nil),                           // 126: ezdr.portal.v1.Alert
+	(*ListAlertsRequest)(nil),               // 127: ezdr.portal.v1.ListAlertsRequest
+	(*ListAlertsResponse)(nil),              // 128: ezdr.portal.v1.ListAlertsResponse
+	(*HostChanges)(nil),                     // 129: ezdr.portal.v1.HostChanges
+	(*PreviewPlanChangesRequest)(nil),       // 130: ezdr.portal.v1.PreviewPlanChangesRequest
+	(*PreviewPlanChangesResponse)(nil),      // 131: ezdr.portal.v1.PreviewPlanChangesResponse
+	(*ActivatePlanRequest)(nil),             // 132: ezdr.portal.v1.ActivatePlanRequest
+	(*ActivatePlanResponse)(nil),            // 133: ezdr.portal.v1.ActivatePlanResponse
+	(*ApplyPlanChangesRequest)(nil),         // 134: ezdr.portal.v1.ApplyPlanChangesRequest
+	(*ApplyPlanChangesResponse)(nil),        // 135: ezdr.portal.v1.ApplyPlanChangesResponse
+	(*DiscardPlanChangesRequest)(nil),       // 136: ezdr.portal.v1.DiscardPlanChangesRequest
+	(*DiscardPlanChangesResponse)(nil),      // 137: ezdr.portal.v1.DiscardPlanChangesResponse
+	(*PausePlanRequest)(nil),                // 138: ezdr.portal.v1.PausePlanRequest
+	(*PausePlanResponse)(nil),               // 139: ezdr.portal.v1.PausePlanResponse
+	(*ResumePlanRequest)(nil),               // 140: ezdr.portal.v1.ResumePlanRequest
+	(*ResumePlanResponse)(nil),              // 141: ezdr.portal.v1.ResumePlanResponse
+	(*DeactivatePlanRequest)(nil),           // 142: ezdr.portal.v1.DeactivatePlanRequest
+	(*DeactivatePlanResponse)(nil),          // 143: ezdr.portal.v1.DeactivatePlanResponse
+	(*Plan)(nil),                            // 144: ezdr.portal.v1.Plan
+	(*HostApplyStatus)(nil),                 // 145: ezdr.portal.v1.HostApplyStatus
+	(*PlanSummary)(nil),                     // 146: ezdr.portal.v1.PlanSummary
+	(*ListPlansRequest)(nil),                // 147: ezdr.portal.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),               // 148: ezdr.portal.v1.ListPlansResponse
+	(*GetPlanRequest)(nil),                  // 149: ezdr.portal.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),                 // 150: ezdr.portal.v1.GetPlanResponse
+	(*CreatePlanRequest)(nil),               // 151: ezdr.portal.v1.CreatePlanRequest
+	(*CreatePlanResponse)(nil),              // 152: ezdr.portal.v1.CreatePlanResponse
+	(*UpdatePlanRequest)(nil),               // 153: ezdr.portal.v1.UpdatePlanRequest
+	(*UpdatePlanResponse)(nil),              // 154: ezdr.portal.v1.UpdatePlanResponse
+	(*DeletePlanRequest)(nil),               // 155: ezdr.portal.v1.DeletePlanRequest
+	(*DeletePlanResponse)(nil),              // 156: ezdr.portal.v1.DeletePlanResponse
+	(*ValidatePlanRequest)(nil),             // 157: ezdr.portal.v1.ValidatePlanRequest
+	(*ValidatePlanResponse)(nil),            // 158: ezdr.portal.v1.ValidatePlanResponse
+	(*SuggestPlanRequest)(nil),              // 159: ezdr.portal.v1.SuggestPlanRequest
+	(*SuggestPlanResponse)(nil),             // 160: ezdr.portal.v1.SuggestPlanResponse
+	(*ListZreplSetupsRequest)(nil),          // 161: ezdr.portal.v1.ListZreplSetupsRequest
+	(*ListZreplSetupsResponse)(nil),         // 162: ezdr.portal.v1.ListZreplSetupsResponse
+	(*ZreplSetup)(nil),                      // 163: ezdr.portal.v1.ZreplSetup
+	(*AdoptZreplSetupRequest)(nil),          // 164: ezdr.portal.v1.AdoptZreplSetupRequest
+	(*AdoptZreplSetupResponse)(nil),         // 165: ezdr.portal.v1.AdoptZreplSetupResponse
+	(*RunTakeoverPreflightRequest)(nil),     // 166: ezdr.portal.v1.RunTakeoverPreflightRequest
+	(*RunTakeoverPreflightResponse)(nil),    // 167: ezdr.portal.v1.RunTakeoverPreflightResponse
+	(*StartTakeoverRequest)(nil),            // 168: ezdr.portal.v1.StartTakeoverRequest
+	(*StartTakeoverResponse)(nil),           // 169: ezdr.portal.v1.StartTakeoverResponse
+	(*RetryTakeoverRollbackRequest)(nil),    // 170: ezdr.portal.v1.RetryTakeoverRollbackRequest
+	(*RetryTakeoverRollbackResponse)(nil),   // 171: ezdr.portal.v1.RetryTakeoverRollbackResponse
+	(*GetTakeoverRequest)(nil),              // 172: ezdr.portal.v1.GetTakeoverRequest
+	(*GetTakeoverResponse)(nil),             // 173: ezdr.portal.v1.GetTakeoverResponse
+	(*Takeover)(nil),                        // 174: ezdr.portal.v1.Takeover
+	(*TakeoverPreflight)(nil),               // 175: ezdr.portal.v1.TakeoverPreflight
+	(*TakeoverDataset)(nil),                 // 176: ezdr.portal.v1.TakeoverDataset
+	(*TakeoverStep)(nil),                    // 177: ezdr.portal.v1.TakeoverStep
+	(*GetOverviewRequest)(nil),              // 178: ezdr.portal.v1.GetOverviewRequest
+	(*GetOverviewResponse)(nil),             // 179: ezdr.portal.v1.GetOverviewResponse
+	(*OverviewHost)(nil),                    // 180: ezdr.portal.v1.OverviewHost
+	(*OverviewGuest)(nil),                   // 181: ezdr.portal.v1.OverviewGuest
+	(*OverviewPlan)(nil),                    // 182: ezdr.portal.v1.OverviewPlan
+	(*OverviewGuestReplication)(nil),        // 183: ezdr.portal.v1.OverviewGuestReplication
+	(*OverviewTransfer)(nil),                // 184: ezdr.portal.v1.OverviewTransfer
+	(*OverviewOperation)(nil),               // 185: ezdr.portal.v1.OverviewOperation
+	(*DataCleanupPreview)(nil),              // 186: ezdr.portal.v1.DataCleanupPreview
+	(*HostDataCleanup)(nil),                 // 187: ezdr.portal.v1.HostDataCleanup
+	(*DatasetCleanup)(nil),                  // 188: ezdr.portal.v1.DatasetCleanup
+	(*DataCleanup)(nil),                     // 189: ezdr.portal.v1.DataCleanup
+	(*PreviewPlanDataDeletionRequest)(nil),  // 190: ezdr.portal.v1.PreviewPlanDataDeletionRequest
+	(*PreviewPlanDataDeletionResponse)(nil), // 191: ezdr.portal.v1.PreviewPlanDataDeletionResponse
+	(*PreviewTakeoverCleanupRequest)(nil),   // 192: ezdr.portal.v1.PreviewTakeoverCleanupRequest
+	(*PreviewTakeoverCleanupResponse)(nil),  // 193: ezdr.portal.v1.PreviewTakeoverCleanupResponse
+	(*LeftoverReplica)(nil),                 // 194: ezdr.portal.v1.LeftoverReplica
+	(*ListLeftoverReplicasRequest)(nil),     // 195: ezdr.portal.v1.ListLeftoverReplicasRequest
+	(*ListLeftoverReplicasResponse)(nil),    // 196: ezdr.portal.v1.ListLeftoverReplicasResponse
+	(*PreviewLeftoverDeletionRequest)(nil),  // 197: ezdr.portal.v1.PreviewLeftoverDeletionRequest
+	(*PreviewLeftoverDeletionResponse)(nil), // 198: ezdr.portal.v1.PreviewLeftoverDeletionResponse
+	(*StartLeftoverDeletionRequest)(nil),    // 199: ezdr.portal.v1.StartLeftoverDeletionRequest
+	(*StartLeftoverDeletionResponse)(nil),   // 200: ezdr.portal.v1.StartLeftoverDeletionResponse
+	(*StartTakeoverCleanupRequest)(nil),     // 201: ezdr.portal.v1.StartTakeoverCleanupRequest
+	(*StartTakeoverCleanupResponse)(nil),    // 202: ezdr.portal.v1.StartTakeoverCleanupResponse
+	(*GetDataCleanupRequest)(nil),           // 203: ezdr.portal.v1.GetDataCleanupRequest
+	(*GetDataCleanupResponse)(nil),          // 204: ezdr.portal.v1.GetDataCleanupResponse
+	(*RetryDataCleanupRequest)(nil),         // 205: ezdr.portal.v1.RetryDataCleanupRequest
+	(*RetryDataCleanupResponse)(nil),        // 206: ezdr.portal.v1.RetryDataCleanupResponse
+	(*CancelDataCleanupRequest)(nil),        // 207: ezdr.portal.v1.CancelDataCleanupRequest
+	(*CancelDataCleanupResponse)(nil),       // 208: ezdr.portal.v1.CancelDataCleanupResponse
+	nil,                                     // 209: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
+	nil,                                     // 210: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
+	nil,                                     // 211: ezdr.portal.v1.Failback.SyncedEntry
+	(*timestamppb.Timestamp)(nil),           // 212: google.protobuf.Timestamp
+	(*v1.Inventory)(nil),                    // 213: ezdr.inventory.v1.Inventory
+	(*v11.Issue)(nil),                       // 214: ezdr.plan.v1.Issue
+	(*v11.PlanSpec)(nil),                    // 215: ezdr.plan.v1.PlanSpec
+	(*v1.ZreplJob)(nil),                     // 216: ezdr.inventory.v1.ZreplJob
+	(v1.GuestType)(0),                       // 217: ezdr.inventory.v1.GuestType
 }
 var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
-	19,  // 0: ezdr.portal.v1.LoginResponse.totp_setup:type_name -> ezdr.portal.v1.TotpSetup
-	26,  // 1: ezdr.portal.v1.VerifyTotpResponse.user:type_name -> ezdr.portal.v1.User
-	26,  // 2: ezdr.portal.v1.GetCurrentUserResponse.user:type_name -> ezdr.portal.v1.User
-	33,  // 3: ezdr.portal.v1.CreateTokenResponse.token:type_name -> ezdr.portal.v1.EnrollmentToken
-	33,  // 4: ezdr.portal.v1.ListTokensResponse.tokens:type_name -> ezdr.portal.v1.EnrollmentToken
-	204, // 5: ezdr.portal.v1.EnrollmentToken.created_at:type_name -> google.protobuf.Timestamp
-	204, // 6: ezdr.portal.v1.EnrollmentToken.expires_at:type_name -> google.protobuf.Timestamp
-	204, // 7: ezdr.portal.v1.EnrollmentToken.used_at:type_name -> google.protobuf.Timestamp
-	204, // 8: ezdr.portal.v1.EnrollmentToken.revoked_at:type_name -> google.protobuf.Timestamp
-	46,  // 9: ezdr.portal.v1.GetHostInventoryResponse.host:type_name -> ezdr.portal.v1.Host
-	205, // 10: ezdr.portal.v1.GetHostInventoryResponse.inventory:type_name -> ezdr.inventory.v1.Inventory
-	204, // 11: ezdr.portal.v1.GetHostInventoryResponse.changed_at:type_name -> google.protobuf.Timestamp
-	204, // 12: ezdr.portal.v1.GetHostInventoryResponse.received_at:type_name -> google.protobuf.Timestamp
-	201, // 13: ezdr.portal.v1.GetHostInventoryResponse.guest_plans:type_name -> ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
-	202, // 14: ezdr.portal.v1.GetHostInventoryResponse.excluded_guests:type_name -> ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
-	204, // 15: ezdr.portal.v1.GuestExclusion.at:type_name -> google.protobuf.Timestamp
-	46,  // 16: ezdr.portal.v1.ListHostsResponse.hosts:type_name -> ezdr.portal.v1.Host
-	204, // 17: ezdr.portal.v1.Host.enrolled_at:type_name -> google.protobuf.Timestamp
-	204, // 18: ezdr.portal.v1.Host.last_seen_at:type_name -> google.protobuf.Timestamp
-	49,  // 19: ezdr.portal.v1.ListAuditEventsResponse.events:type_name -> ezdr.portal.v1.AuditEvent
-	204, // 20: ezdr.portal.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
-	204, // 21: ezdr.portal.v1.GetFailoverOptionsResponse.newest_snapshot_at:type_name -> google.protobuf.Timestamp
-	94,  // 22: ezdr.portal.v1.GetFailoverOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
-	79,  // 23: ezdr.portal.v1.GetFailoverOptionsResponse.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
-	62,  // 24: ezdr.portal.v1.StartFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
-	62,  // 25: ezdr.portal.v1.ListFailoversResponse.failovers:type_name -> ezdr.portal.v1.Failover
-	62,  // 26: ezdr.portal.v1.GetFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
-	62,  // 27: ezdr.portal.v1.ConfirmFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
-	62,  // 28: ezdr.portal.v1.RetryFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
+	20,  // 0: ezdr.portal.v1.LoginResponse.totp_setup:type_name -> ezdr.portal.v1.TotpSetup
+	27,  // 1: ezdr.portal.v1.VerifyTotpResponse.user:type_name -> ezdr.portal.v1.User
+	27,  // 2: ezdr.portal.v1.GetCurrentUserResponse.user:type_name -> ezdr.portal.v1.User
+	34,  // 3: ezdr.portal.v1.CreateTokenResponse.token:type_name -> ezdr.portal.v1.EnrollmentToken
+	34,  // 4: ezdr.portal.v1.ListTokensResponse.tokens:type_name -> ezdr.portal.v1.EnrollmentToken
+	212, // 5: ezdr.portal.v1.EnrollmentToken.created_at:type_name -> google.protobuf.Timestamp
+	212, // 6: ezdr.portal.v1.EnrollmentToken.expires_at:type_name -> google.protobuf.Timestamp
+	212, // 7: ezdr.portal.v1.EnrollmentToken.used_at:type_name -> google.protobuf.Timestamp
+	212, // 8: ezdr.portal.v1.EnrollmentToken.revoked_at:type_name -> google.protobuf.Timestamp
+	47,  // 9: ezdr.portal.v1.GetHostInventoryResponse.host:type_name -> ezdr.portal.v1.Host
+	213, // 10: ezdr.portal.v1.GetHostInventoryResponse.inventory:type_name -> ezdr.inventory.v1.Inventory
+	212, // 11: ezdr.portal.v1.GetHostInventoryResponse.changed_at:type_name -> google.protobuf.Timestamp
+	212, // 12: ezdr.portal.v1.GetHostInventoryResponse.received_at:type_name -> google.protobuf.Timestamp
+	209, // 13: ezdr.portal.v1.GetHostInventoryResponse.guest_plans:type_name -> ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
+	210, // 14: ezdr.portal.v1.GetHostInventoryResponse.excluded_guests:type_name -> ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
+	212, // 15: ezdr.portal.v1.GuestExclusion.at:type_name -> google.protobuf.Timestamp
+	47,  // 16: ezdr.portal.v1.ListHostsResponse.hosts:type_name -> ezdr.portal.v1.Host
+	212, // 17: ezdr.portal.v1.Host.enrolled_at:type_name -> google.protobuf.Timestamp
+	212, // 18: ezdr.portal.v1.Host.last_seen_at:type_name -> google.protobuf.Timestamp
+	50,  // 19: ezdr.portal.v1.ListAuditEventsResponse.events:type_name -> ezdr.portal.v1.AuditEvent
+	212, // 20: ezdr.portal.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
+	212, // 21: ezdr.portal.v1.GetFailoverOptionsResponse.newest_snapshot_at:type_name -> google.protobuf.Timestamp
+	95,  // 22: ezdr.portal.v1.GetFailoverOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
+	80,  // 23: ezdr.portal.v1.GetFailoverOptionsResponse.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
+	63,  // 24: ezdr.portal.v1.StartFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
+	63,  // 25: ezdr.portal.v1.ListFailoversResponse.failovers:type_name -> ezdr.portal.v1.Failover
+	63,  // 26: ezdr.portal.v1.GetFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
+	63,  // 27: ezdr.portal.v1.ConfirmFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
+	63,  // 28: ezdr.portal.v1.RetryFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
 	0,   // 29: ezdr.portal.v1.Failover.state:type_name -> ezdr.portal.v1.FailoverState
-	204, // 30: ezdr.portal.v1.Failover.started_at:type_name -> google.protobuf.Timestamp
-	204, // 31: ezdr.portal.v1.Failover.completed_at:type_name -> google.protobuf.Timestamp
-	176, // 32: ezdr.portal.v1.Failover.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	109, // 33: ezdr.portal.v1.Failover.guests:type_name -> ezdr.portal.v1.TestRunGuest
-	79,  // 34: ezdr.portal.v1.Failover.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
-	65,  // 35: ezdr.portal.v1.RunFailbackPreflightResponse.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
-	204, // 36: ezdr.portal.v1.FailbackPreflight.checked_at:type_name -> google.protobuf.Timestamp
-	66,  // 37: ezdr.portal.v1.FailbackPreflight.datasets:type_name -> ezdr.portal.v1.FailbackDataset
-	77,  // 38: ezdr.portal.v1.StartFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
-	77,  // 39: ezdr.portal.v1.ListFailbacksResponse.failbacks:type_name -> ezdr.portal.v1.Failback
-	77,  // 40: ezdr.portal.v1.GetFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
-	77,  // 41: ezdr.portal.v1.ConfirmFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
-	77,  // 42: ezdr.portal.v1.RetryFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
+	212, // 30: ezdr.portal.v1.Failover.started_at:type_name -> google.protobuf.Timestamp
+	212, // 31: ezdr.portal.v1.Failover.completed_at:type_name -> google.protobuf.Timestamp
+	177, // 32: ezdr.portal.v1.Failover.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	110, // 33: ezdr.portal.v1.Failover.guests:type_name -> ezdr.portal.v1.TestRunGuest
+	80,  // 34: ezdr.portal.v1.Failover.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
+	66,  // 35: ezdr.portal.v1.RunFailbackPreflightResponse.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
+	212, // 36: ezdr.portal.v1.FailbackPreflight.checked_at:type_name -> google.protobuf.Timestamp
+	67,  // 37: ezdr.portal.v1.FailbackPreflight.datasets:type_name -> ezdr.portal.v1.FailbackDataset
+	78,  // 38: ezdr.portal.v1.StartFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
+	78,  // 39: ezdr.portal.v1.ListFailbacksResponse.failbacks:type_name -> ezdr.portal.v1.Failback
+	78,  // 40: ezdr.portal.v1.GetFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
+	78,  // 41: ezdr.portal.v1.ConfirmFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
+	78,  // 42: ezdr.portal.v1.RetryFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
 	1,   // 43: ezdr.portal.v1.Failback.state:type_name -> ezdr.portal.v1.FailbackState
-	204, // 44: ezdr.portal.v1.Failback.started_at:type_name -> google.protobuf.Timestamp
-	204, // 45: ezdr.portal.v1.Failback.completed_at:type_name -> google.protobuf.Timestamp
-	65,  // 46: ezdr.portal.v1.Failback.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
-	176, // 47: ezdr.portal.v1.Failback.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	78,  // 48: ezdr.portal.v1.Failback.rounds:type_name -> ezdr.portal.v1.FailbackRound
-	203, // 49: ezdr.portal.v1.Failback.synced:type_name -> ezdr.portal.v1.Failback.SyncedEntry
-	109, // 50: ezdr.portal.v1.Failback.guests:type_name -> ezdr.portal.v1.TestRunGuest
-	79,  // 51: ezdr.portal.v1.Failback.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
-	204, // 52: ezdr.portal.v1.FailbackRound.completed_at:type_name -> google.protobuf.Timestamp
-	90,  // 53: ezdr.portal.v1.GetPlanDnsStatusResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
-	90,  // 54: ezdr.portal.v1.CheckPlanDnsResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
-	204, // 55: ezdr.portal.v1.PlanDnsStatus.checked_at:type_name -> google.protobuf.Timestamp
-	91,  // 56: ezdr.portal.v1.PlanDnsStatus.records:type_name -> ezdr.portal.v1.DnsRecordStatus
-	94,  // 57: ezdr.portal.v1.GetTestOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
-	95,  // 58: ezdr.portal.v1.GetTestOptionsResponse.points_in_time:type_name -> ezdr.portal.v1.TestPointInTime
-	204, // 59: ezdr.portal.v1.TestGuestOption.config_changed_at:type_name -> google.protobuf.Timestamp
-	204, // 60: ezdr.portal.v1.TestPointInTime.created_at:type_name -> google.protobuf.Timestamp
-	108, // 61: ezdr.portal.v1.StartTestResponse.test:type_name -> ezdr.portal.v1.TestRun
-	108, // 62: ezdr.portal.v1.GetTestResponse.test:type_name -> ezdr.portal.v1.TestRun
-	108, // 63: ezdr.portal.v1.ListTestsResponse.tests:type_name -> ezdr.portal.v1.TestRun
-	108, // 64: ezdr.portal.v1.ExtendTestResponse.test:type_name -> ezdr.portal.v1.TestRun
-	108, // 65: ezdr.portal.v1.EndTestResponse.test:type_name -> ezdr.portal.v1.TestRun
+	212, // 44: ezdr.portal.v1.Failback.started_at:type_name -> google.protobuf.Timestamp
+	212, // 45: ezdr.portal.v1.Failback.completed_at:type_name -> google.protobuf.Timestamp
+	66,  // 46: ezdr.portal.v1.Failback.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
+	177, // 47: ezdr.portal.v1.Failback.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	79,  // 48: ezdr.portal.v1.Failback.rounds:type_name -> ezdr.portal.v1.FailbackRound
+	211, // 49: ezdr.portal.v1.Failback.synced:type_name -> ezdr.portal.v1.Failback.SyncedEntry
+	110, // 50: ezdr.portal.v1.Failback.guests:type_name -> ezdr.portal.v1.TestRunGuest
+	80,  // 51: ezdr.portal.v1.Failback.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
+	212, // 52: ezdr.portal.v1.FailbackRound.completed_at:type_name -> google.protobuf.Timestamp
+	91,  // 53: ezdr.portal.v1.GetPlanDnsStatusResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
+	91,  // 54: ezdr.portal.v1.CheckPlanDnsResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
+	212, // 55: ezdr.portal.v1.PlanDnsStatus.checked_at:type_name -> google.protobuf.Timestamp
+	92,  // 56: ezdr.portal.v1.PlanDnsStatus.records:type_name -> ezdr.portal.v1.DnsRecordStatus
+	95,  // 57: ezdr.portal.v1.GetTestOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
+	96,  // 58: ezdr.portal.v1.GetTestOptionsResponse.points_in_time:type_name -> ezdr.portal.v1.TestPointInTime
+	212, // 59: ezdr.portal.v1.TestGuestOption.config_changed_at:type_name -> google.protobuf.Timestamp
+	212, // 60: ezdr.portal.v1.TestPointInTime.created_at:type_name -> google.protobuf.Timestamp
+	109, // 61: ezdr.portal.v1.StartTestResponse.test:type_name -> ezdr.portal.v1.TestRun
+	109, // 62: ezdr.portal.v1.GetTestResponse.test:type_name -> ezdr.portal.v1.TestRun
+	109, // 63: ezdr.portal.v1.ListTestsResponse.tests:type_name -> ezdr.portal.v1.TestRun
+	109, // 64: ezdr.portal.v1.ExtendTestResponse.test:type_name -> ezdr.portal.v1.TestRun
+	109, // 65: ezdr.portal.v1.EndTestResponse.test:type_name -> ezdr.portal.v1.TestRun
 	3,   // 66: ezdr.portal.v1.SetTestVerdictRequest.verdict:type_name -> ezdr.portal.v1.TestVerdict
-	108, // 67: ezdr.portal.v1.SetTestVerdictResponse.test:type_name -> ezdr.portal.v1.TestRun
+	109, // 67: ezdr.portal.v1.SetTestVerdictResponse.test:type_name -> ezdr.portal.v1.TestRun
 	2,   // 68: ezdr.portal.v1.TestRun.state:type_name -> ezdr.portal.v1.TestState
-	204, // 69: ezdr.portal.v1.TestRun.snapshot_at:type_name -> google.protobuf.Timestamp
-	204, // 70: ezdr.portal.v1.TestRun.started_at:type_name -> google.protobuf.Timestamp
-	204, // 71: ezdr.portal.v1.TestRun.deadline:type_name -> google.protobuf.Timestamp
-	204, // 72: ezdr.portal.v1.TestRun.ended_at:type_name -> google.protobuf.Timestamp
-	109, // 73: ezdr.portal.v1.TestRun.guests:type_name -> ezdr.portal.v1.TestRunGuest
-	176, // 74: ezdr.portal.v1.TestRun.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	212, // 69: ezdr.portal.v1.TestRun.snapshot_at:type_name -> google.protobuf.Timestamp
+	212, // 70: ezdr.portal.v1.TestRun.started_at:type_name -> google.protobuf.Timestamp
+	212, // 71: ezdr.portal.v1.TestRun.deadline:type_name -> google.protobuf.Timestamp
+	212, // 72: ezdr.portal.v1.TestRun.ended_at:type_name -> google.protobuf.Timestamp
+	110, // 73: ezdr.portal.v1.TestRun.guests:type_name -> ezdr.portal.v1.TestRunGuest
+	177, // 74: ezdr.portal.v1.TestRun.steps:type_name -> ezdr.portal.v1.TakeoverStep
 	3,   // 75: ezdr.portal.v1.TestRun.verdict:type_name -> ezdr.portal.v1.TestVerdict
-	204, // 76: ezdr.portal.v1.TestRun.verdict_at:type_name -> google.protobuf.Timestamp
+	212, // 76: ezdr.portal.v1.TestRun.verdict_at:type_name -> google.protobuf.Timestamp
 	4,   // 77: ezdr.portal.v1.PlanHealth.state:type_name -> ezdr.portal.v1.HealthState
-	204, // 78: ezdr.portal.v1.PlanHealth.last_replication_at:type_name -> google.protobuf.Timestamp
-	204, // 79: ezdr.portal.v1.DatasetHealth.latest_snapshot_at:type_name -> google.protobuf.Timestamp
-	110, // 80: ezdr.portal.v1.GetPlanStatusResponse.health:type_name -> ezdr.portal.v1.PlanHealth
-	111, // 81: ezdr.portal.v1.GetPlanStatusResponse.datasets:type_name -> ezdr.portal.v1.DatasetHealth
+	212, // 78: ezdr.portal.v1.PlanHealth.last_replication_at:type_name -> google.protobuf.Timestamp
+	212, // 79: ezdr.portal.v1.DatasetHealth.latest_snapshot_at:type_name -> google.protobuf.Timestamp
+	111, // 80: ezdr.portal.v1.GetPlanStatusResponse.health:type_name -> ezdr.portal.v1.PlanHealth
+	112, // 81: ezdr.portal.v1.GetPlanStatusResponse.datasets:type_name -> ezdr.portal.v1.DatasetHealth
 	5,   // 82: ezdr.portal.v1.SmtpSettings.security:type_name -> ezdr.portal.v1.SmtpSecurity
-	116, // 83: ezdr.portal.v1.AlertSettings.smtp:type_name -> ezdr.portal.v1.SmtpSettings
-	117, // 84: ezdr.portal.v1.AlertSettings.webhooks:type_name -> ezdr.portal.v1.Webhook
-	118, // 85: ezdr.portal.v1.GetAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
-	118, // 86: ezdr.portal.v1.UpdateAlertSettingsRequest.settings:type_name -> ezdr.portal.v1.AlertSettings
-	118, // 87: ezdr.portal.v1.UpdateAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
+	117, // 83: ezdr.portal.v1.AlertSettings.smtp:type_name -> ezdr.portal.v1.SmtpSettings
+	118, // 84: ezdr.portal.v1.AlertSettings.webhooks:type_name -> ezdr.portal.v1.Webhook
+	119, // 85: ezdr.portal.v1.GetAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
+	119, // 86: ezdr.portal.v1.UpdateAlertSettingsRequest.settings:type_name -> ezdr.portal.v1.AlertSettings
+	119, // 87: ezdr.portal.v1.UpdateAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
 	6,   // 88: ezdr.portal.v1.Alert.severity:type_name -> ezdr.portal.v1.AlertSeverity
-	204, // 89: ezdr.portal.v1.Alert.fired_at:type_name -> google.protobuf.Timestamp
-	204, // 90: ezdr.portal.v1.Alert.resolved_at:type_name -> google.protobuf.Timestamp
-	125, // 91: ezdr.portal.v1.ListAlertsResponse.alerts:type_name -> ezdr.portal.v1.Alert
-	128, // 92: ezdr.portal.v1.PreviewPlanChangesResponse.hosts:type_name -> ezdr.portal.v1.HostChanges
-	206, // 93: ezdr.portal.v1.PreviewPlanChangesResponse.issues:type_name -> ezdr.plan.v1.Issue
-	143, // 94: ezdr.portal.v1.ActivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	143, // 95: ezdr.portal.v1.ApplyPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
-	143, // 96: ezdr.portal.v1.DiscardPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
-	143, // 97: ezdr.portal.v1.PausePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	143, // 98: ezdr.portal.v1.ResumePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	143, // 99: ezdr.portal.v1.DeactivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	207, // 100: ezdr.portal.v1.Plan.spec:type_name -> ezdr.plan.v1.PlanSpec
-	204, // 101: ezdr.portal.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
-	204, // 102: ezdr.portal.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
+	212, // 89: ezdr.portal.v1.Alert.fired_at:type_name -> google.protobuf.Timestamp
+	212, // 90: ezdr.portal.v1.Alert.resolved_at:type_name -> google.protobuf.Timestamp
+	126, // 91: ezdr.portal.v1.ListAlertsResponse.alerts:type_name -> ezdr.portal.v1.Alert
+	129, // 92: ezdr.portal.v1.PreviewPlanChangesResponse.hosts:type_name -> ezdr.portal.v1.HostChanges
+	214, // 93: ezdr.portal.v1.PreviewPlanChangesResponse.issues:type_name -> ezdr.plan.v1.Issue
+	144, // 94: ezdr.portal.v1.ActivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	144, // 95: ezdr.portal.v1.ApplyPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
+	144, // 96: ezdr.portal.v1.DiscardPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
+	144, // 97: ezdr.portal.v1.PausePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	144, // 98: ezdr.portal.v1.ResumePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	144, // 99: ezdr.portal.v1.DeactivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	215, // 100: ezdr.portal.v1.Plan.spec:type_name -> ezdr.plan.v1.PlanSpec
+	212, // 101: ezdr.portal.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
+	212, // 102: ezdr.portal.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
 	7,   // 103: ezdr.portal.v1.Plan.state:type_name -> ezdr.portal.v1.PlanState
-	207, // 104: ezdr.portal.v1.Plan.applied_spec:type_name -> ezdr.plan.v1.PlanSpec
-	204, // 105: ezdr.portal.v1.Plan.applied_at:type_name -> google.protobuf.Timestamp
-	144, // 106: ezdr.portal.v1.Plan.hosts:type_name -> ezdr.portal.v1.HostApplyStatus
+	215, // 104: ezdr.portal.v1.Plan.applied_spec:type_name -> ezdr.plan.v1.PlanSpec
+	212, // 105: ezdr.portal.v1.Plan.applied_at:type_name -> google.protobuf.Timestamp
+	145, // 106: ezdr.portal.v1.Plan.hosts:type_name -> ezdr.portal.v1.HostApplyStatus
 	7,   // 107: ezdr.portal.v1.PlanSummary.state:type_name -> ezdr.portal.v1.PlanState
-	110, // 108: ezdr.portal.v1.PlanSummary.health:type_name -> ezdr.portal.v1.PlanHealth
-	145, // 109: ezdr.portal.v1.ListPlansResponse.plans:type_name -> ezdr.portal.v1.PlanSummary
-	143, // 110: ezdr.portal.v1.GetPlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	206, // 111: ezdr.portal.v1.GetPlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	207, // 112: ezdr.portal.v1.CreatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	143, // 113: ezdr.portal.v1.CreatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	206, // 114: ezdr.portal.v1.CreatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	207, // 115: ezdr.portal.v1.UpdatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	143, // 116: ezdr.portal.v1.UpdatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	206, // 117: ezdr.portal.v1.UpdatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	207, // 118: ezdr.portal.v1.ValidatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	206, // 119: ezdr.portal.v1.ValidatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	207, // 120: ezdr.portal.v1.SuggestPlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	207, // 121: ezdr.portal.v1.SuggestPlanResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
-	162, // 122: ezdr.portal.v1.ListZreplSetupsResponse.setups:type_name -> ezdr.portal.v1.ZreplSetup
-	208, // 123: ezdr.portal.v1.ZreplSetup.source_job:type_name -> ezdr.inventory.v1.ZreplJob
-	208, // 124: ezdr.portal.v1.ZreplSetup.pull_job:type_name -> ezdr.inventory.v1.ZreplJob
-	207, // 125: ezdr.portal.v1.AdoptZreplSetupRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	207, // 126: ezdr.portal.v1.AdoptZreplSetupResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
-	173, // 127: ezdr.portal.v1.RunTakeoverPreflightResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	173, // 128: ezdr.portal.v1.StartTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	173, // 129: ezdr.portal.v1.RetryTakeoverRollbackResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	173, // 130: ezdr.portal.v1.GetTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	111, // 108: ezdr.portal.v1.PlanSummary.health:type_name -> ezdr.portal.v1.PlanHealth
+	146, // 109: ezdr.portal.v1.ListPlansResponse.plans:type_name -> ezdr.portal.v1.PlanSummary
+	144, // 110: ezdr.portal.v1.GetPlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	214, // 111: ezdr.portal.v1.GetPlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	215, // 112: ezdr.portal.v1.CreatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	144, // 113: ezdr.portal.v1.CreatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	214, // 114: ezdr.portal.v1.CreatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	215, // 115: ezdr.portal.v1.UpdatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	144, // 116: ezdr.portal.v1.UpdatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	214, // 117: ezdr.portal.v1.UpdatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	215, // 118: ezdr.portal.v1.ValidatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	214, // 119: ezdr.portal.v1.ValidatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	215, // 120: ezdr.portal.v1.SuggestPlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	215, // 121: ezdr.portal.v1.SuggestPlanResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
+	163, // 122: ezdr.portal.v1.ListZreplSetupsResponse.setups:type_name -> ezdr.portal.v1.ZreplSetup
+	216, // 123: ezdr.portal.v1.ZreplSetup.source_job:type_name -> ezdr.inventory.v1.ZreplJob
+	216, // 124: ezdr.portal.v1.ZreplSetup.pull_job:type_name -> ezdr.inventory.v1.ZreplJob
+	215, // 125: ezdr.portal.v1.AdoptZreplSetupRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	215, // 126: ezdr.portal.v1.AdoptZreplSetupResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
+	174, // 127: ezdr.portal.v1.RunTakeoverPreflightResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	174, // 128: ezdr.portal.v1.StartTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	174, // 129: ezdr.portal.v1.RetryTakeoverRollbackResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	174, // 130: ezdr.portal.v1.GetTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
 	8,   // 131: ezdr.portal.v1.Takeover.state:type_name -> ezdr.portal.v1.TakeoverState
-	174, // 132: ezdr.portal.v1.Takeover.preflight:type_name -> ezdr.portal.v1.TakeoverPreflight
-	176, // 133: ezdr.portal.v1.Takeover.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	204, // 134: ezdr.portal.v1.Takeover.updated_at:type_name -> google.protobuf.Timestamp
-	204, // 135: ezdr.portal.v1.TakeoverPreflight.checked_at:type_name -> google.protobuf.Timestamp
-	175, // 136: ezdr.portal.v1.TakeoverPreflight.datasets:type_name -> ezdr.portal.v1.TakeoverDataset
-	204, // 137: ezdr.portal.v1.TakeoverStep.updated_at:type_name -> google.protobuf.Timestamp
-	179, // 138: ezdr.portal.v1.GetOverviewResponse.hosts:type_name -> ezdr.portal.v1.OverviewHost
-	181, // 139: ezdr.portal.v1.GetOverviewResponse.plans:type_name -> ezdr.portal.v1.OverviewPlan
-	184, // 140: ezdr.portal.v1.GetOverviewResponse.operations:type_name -> ezdr.portal.v1.OverviewOperation
-	204, // 141: ezdr.portal.v1.OverviewHost.last_seen_at:type_name -> google.protobuf.Timestamp
-	180, // 142: ezdr.portal.v1.OverviewHost.guests:type_name -> ezdr.portal.v1.OverviewGuest
-	209, // 143: ezdr.portal.v1.OverviewGuest.type:type_name -> ezdr.inventory.v1.GuestType
+	175, // 132: ezdr.portal.v1.Takeover.preflight:type_name -> ezdr.portal.v1.TakeoverPreflight
+	177, // 133: ezdr.portal.v1.Takeover.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	212, // 134: ezdr.portal.v1.Takeover.updated_at:type_name -> google.protobuf.Timestamp
+	212, // 135: ezdr.portal.v1.TakeoverPreflight.checked_at:type_name -> google.protobuf.Timestamp
+	176, // 136: ezdr.portal.v1.TakeoverPreflight.datasets:type_name -> ezdr.portal.v1.TakeoverDataset
+	212, // 137: ezdr.portal.v1.TakeoverStep.updated_at:type_name -> google.protobuf.Timestamp
+	180, // 138: ezdr.portal.v1.GetOverviewResponse.hosts:type_name -> ezdr.portal.v1.OverviewHost
+	182, // 139: ezdr.portal.v1.GetOverviewResponse.plans:type_name -> ezdr.portal.v1.OverviewPlan
+	185, // 140: ezdr.portal.v1.GetOverviewResponse.operations:type_name -> ezdr.portal.v1.OverviewOperation
+	212, // 141: ezdr.portal.v1.OverviewHost.last_seen_at:type_name -> google.protobuf.Timestamp
+	181, // 142: ezdr.portal.v1.OverviewHost.guests:type_name -> ezdr.portal.v1.OverviewGuest
+	217, // 143: ezdr.portal.v1.OverviewGuest.type:type_name -> ezdr.inventory.v1.GuestType
 	7,   // 144: ezdr.portal.v1.OverviewPlan.state:type_name -> ezdr.portal.v1.PlanState
-	110, // 145: ezdr.portal.v1.OverviewPlan.health:type_name -> ezdr.portal.v1.PlanHealth
-	183, // 146: ezdr.portal.v1.OverviewPlan.transfer:type_name -> ezdr.portal.v1.OverviewTransfer
-	204, // 147: ezdr.portal.v1.OverviewPlan.last_test_at:type_name -> google.protobuf.Timestamp
-	182, // 148: ezdr.portal.v1.OverviewPlan.guests:type_name -> ezdr.portal.v1.OverviewGuestReplication
-	204, // 149: ezdr.portal.v1.OverviewGuestReplication.last_replicated_at:type_name -> google.protobuf.Timestamp
-	12,  // 150: ezdr.portal.v1.OverviewTransfer.direction:type_name -> ezdr.portal.v1.OverviewTransfer.Direction
-	204, // 151: ezdr.portal.v1.OverviewTransfer.started_at:type_name -> google.protobuf.Timestamp
+	111, // 145: ezdr.portal.v1.OverviewPlan.health:type_name -> ezdr.portal.v1.PlanHealth
+	184, // 146: ezdr.portal.v1.OverviewPlan.transfer:type_name -> ezdr.portal.v1.OverviewTransfer
+	212, // 147: ezdr.portal.v1.OverviewPlan.last_test_at:type_name -> google.protobuf.Timestamp
+	183, // 148: ezdr.portal.v1.OverviewPlan.guests:type_name -> ezdr.portal.v1.OverviewGuestReplication
+	212, // 149: ezdr.portal.v1.OverviewGuestReplication.last_replicated_at:type_name -> google.protobuf.Timestamp
+	13,  // 150: ezdr.portal.v1.OverviewTransfer.direction:type_name -> ezdr.portal.v1.OverviewTransfer.Direction
+	212, // 151: ezdr.portal.v1.OverviewTransfer.started_at:type_name -> google.protobuf.Timestamp
 	9,   // 152: ezdr.portal.v1.OverviewOperation.kind:type_name -> ezdr.portal.v1.OperationKind
-	204, // 153: ezdr.portal.v1.OverviewOperation.started_at:type_name -> google.protobuf.Timestamp
-	204, // 154: ezdr.portal.v1.DataCleanupPreview.checked_at:type_name -> google.protobuf.Timestamp
-	186, // 155: ezdr.portal.v1.DataCleanupPreview.hosts:type_name -> ezdr.portal.v1.HostDataCleanup
-	187, // 156: ezdr.portal.v1.HostDataCleanup.datasets:type_name -> ezdr.portal.v1.DatasetCleanup
+	212, // 153: ezdr.portal.v1.OverviewOperation.started_at:type_name -> google.protobuf.Timestamp
+	212, // 154: ezdr.portal.v1.DataCleanupPreview.checked_at:type_name -> google.protobuf.Timestamp
+	187, // 155: ezdr.portal.v1.DataCleanupPreview.hosts:type_name -> ezdr.portal.v1.HostDataCleanup
+	188, // 156: ezdr.portal.v1.HostDataCleanup.datasets:type_name -> ezdr.portal.v1.DatasetCleanup
 	10,  // 157: ezdr.portal.v1.DataCleanup.kind:type_name -> ezdr.portal.v1.DataCleanupKind
 	11,  // 158: ezdr.portal.v1.DataCleanup.state:type_name -> ezdr.portal.v1.DataCleanupState
-	204, // 159: ezdr.portal.v1.DataCleanup.started_at:type_name -> google.protobuf.Timestamp
-	204, // 160: ezdr.portal.v1.DataCleanup.completed_at:type_name -> google.protobuf.Timestamp
-	185, // 161: ezdr.portal.v1.DataCleanup.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	176, // 162: ezdr.portal.v1.DataCleanup.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	185, // 163: ezdr.portal.v1.PreviewPlanDataDeletionResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	185, // 164: ezdr.portal.v1.PreviewTakeoverCleanupResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	188, // 165: ezdr.portal.v1.StartTakeoverCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
-	10,  // 166: ezdr.portal.v1.GetDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	188, // 167: ezdr.portal.v1.GetDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
-	10,  // 168: ezdr.portal.v1.RetryDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	188, // 169: ezdr.portal.v1.RetryDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
-	10,  // 170: ezdr.portal.v1.CancelDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	188, // 171: ezdr.portal.v1.CancelDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
-	39,  // 172: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry.value:type_name -> ezdr.portal.v1.PlanRef
-	36,  // 173: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry.value:type_name -> ezdr.portal.v1.GuestExclusion
-	13,  // 174: ezdr.portal.v1.SetupService.GetSetupStatus:input_type -> ezdr.portal.v1.GetSetupStatusRequest
-	15,  // 175: ezdr.portal.v1.SetupService.CompleteSetup:input_type -> ezdr.portal.v1.CompleteSetupRequest
-	17,  // 176: ezdr.portal.v1.AuthService.Login:input_type -> ezdr.portal.v1.LoginRequest
-	20,  // 177: ezdr.portal.v1.AuthService.VerifyTotp:input_type -> ezdr.portal.v1.VerifyTotpRequest
-	22,  // 178: ezdr.portal.v1.AuthService.Logout:input_type -> ezdr.portal.v1.LogoutRequest
-	24,  // 179: ezdr.portal.v1.AuthService.GetCurrentUser:input_type -> ezdr.portal.v1.GetCurrentUserRequest
-	27,  // 180: ezdr.portal.v1.TokenService.CreateToken:input_type -> ezdr.portal.v1.CreateTokenRequest
-	29,  // 181: ezdr.portal.v1.TokenService.ListTokens:input_type -> ezdr.portal.v1.ListTokensRequest
-	31,  // 182: ezdr.portal.v1.TokenService.RevokeToken:input_type -> ezdr.portal.v1.RevokeTokenRequest
-	42,  // 183: ezdr.portal.v1.HostService.ListHosts:input_type -> ezdr.portal.v1.ListHostsRequest
-	44,  // 184: ezdr.portal.v1.HostService.DeleteHost:input_type -> ezdr.portal.v1.DeleteHostRequest
-	34,  // 185: ezdr.portal.v1.HostService.GetHostInventory:input_type -> ezdr.portal.v1.GetHostInventoryRequest
-	40,  // 186: ezdr.portal.v1.HostService.RefreshInventory:input_type -> ezdr.portal.v1.RefreshInventoryRequest
-	37,  // 187: ezdr.portal.v1.HostService.SetGuestExcluded:input_type -> ezdr.portal.v1.SetGuestExcludedRequest
-	47,  // 188: ezdr.portal.v1.AuditService.ListAuditEvents:input_type -> ezdr.portal.v1.ListAuditEventsRequest
-	146, // 189: ezdr.portal.v1.PlanService.ListPlans:input_type -> ezdr.portal.v1.ListPlansRequest
-	148, // 190: ezdr.portal.v1.PlanService.GetPlan:input_type -> ezdr.portal.v1.GetPlanRequest
-	150, // 191: ezdr.portal.v1.PlanService.CreatePlan:input_type -> ezdr.portal.v1.CreatePlanRequest
-	152, // 192: ezdr.portal.v1.PlanService.UpdatePlan:input_type -> ezdr.portal.v1.UpdatePlanRequest
-	154, // 193: ezdr.portal.v1.PlanService.DeletePlan:input_type -> ezdr.portal.v1.DeletePlanRequest
-	156, // 194: ezdr.portal.v1.PlanService.ValidatePlan:input_type -> ezdr.portal.v1.ValidatePlanRequest
-	158, // 195: ezdr.portal.v1.PlanService.SuggestPlan:input_type -> ezdr.portal.v1.SuggestPlanRequest
-	160, // 196: ezdr.portal.v1.PlanService.ListZreplSetups:input_type -> ezdr.portal.v1.ListZreplSetupsRequest
-	163, // 197: ezdr.portal.v1.PlanService.AdoptZreplSetup:input_type -> ezdr.portal.v1.AdoptZreplSetupRequest
-	165, // 198: ezdr.portal.v1.PlanService.RunTakeoverPreflight:input_type -> ezdr.portal.v1.RunTakeoverPreflightRequest
-	171, // 199: ezdr.portal.v1.PlanService.GetTakeover:input_type -> ezdr.portal.v1.GetTakeoverRequest
-	167, // 200: ezdr.portal.v1.PlanService.StartTakeover:input_type -> ezdr.portal.v1.StartTakeoverRequest
-	169, // 201: ezdr.portal.v1.PlanService.RetryTakeoverRollback:input_type -> ezdr.portal.v1.RetryTakeoverRollbackRequest
-	129, // 202: ezdr.portal.v1.PlanService.PreviewPlanChanges:input_type -> ezdr.portal.v1.PreviewPlanChangesRequest
-	131, // 203: ezdr.portal.v1.PlanService.ActivatePlan:input_type -> ezdr.portal.v1.ActivatePlanRequest
-	133, // 204: ezdr.portal.v1.PlanService.ApplyPlanChanges:input_type -> ezdr.portal.v1.ApplyPlanChangesRequest
-	135, // 205: ezdr.portal.v1.PlanService.DiscardPlanChanges:input_type -> ezdr.portal.v1.DiscardPlanChangesRequest
-	137, // 206: ezdr.portal.v1.PlanService.PausePlan:input_type -> ezdr.portal.v1.PausePlanRequest
-	112, // 207: ezdr.portal.v1.PlanService.SetReplicaAside:input_type -> ezdr.portal.v1.SetReplicaAsideRequest
-	139, // 208: ezdr.portal.v1.PlanService.ResumePlan:input_type -> ezdr.portal.v1.ResumePlanRequest
-	141, // 209: ezdr.portal.v1.PlanService.DeactivatePlan:input_type -> ezdr.portal.v1.DeactivatePlanRequest
-	114, // 210: ezdr.portal.v1.PlanService.GetPlanStatus:input_type -> ezdr.portal.v1.GetPlanStatusRequest
-	189, // 211: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:input_type -> ezdr.portal.v1.PreviewPlanDataDeletionRequest
-	191, // 212: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:input_type -> ezdr.portal.v1.PreviewTakeoverCleanupRequest
-	193, // 213: ezdr.portal.v1.PlanService.StartTakeoverCleanup:input_type -> ezdr.portal.v1.StartTakeoverCleanupRequest
-	195, // 214: ezdr.portal.v1.PlanService.GetDataCleanup:input_type -> ezdr.portal.v1.GetDataCleanupRequest
-	197, // 215: ezdr.portal.v1.PlanService.RetryDataCleanup:input_type -> ezdr.portal.v1.RetryDataCleanupRequest
-	199, // 216: ezdr.portal.v1.PlanService.CancelDataCleanup:input_type -> ezdr.portal.v1.CancelDataCleanupRequest
-	50,  // 217: ezdr.portal.v1.FailoverService.GetFailoverOptions:input_type -> ezdr.portal.v1.GetFailoverOptionsRequest
-	52,  // 218: ezdr.portal.v1.FailoverService.StartFailover:input_type -> ezdr.portal.v1.StartFailoverRequest
-	54,  // 219: ezdr.portal.v1.FailoverService.GetFailover:input_type -> ezdr.portal.v1.GetFailoverRequest
-	55,  // 220: ezdr.portal.v1.FailoverService.ListFailovers:input_type -> ezdr.portal.v1.ListFailoversRequest
-	58,  // 221: ezdr.portal.v1.FailoverService.ConfirmFailover:input_type -> ezdr.portal.v1.ConfirmFailoverRequest
-	60,  // 222: ezdr.portal.v1.FailoverService.RetryFailover:input_type -> ezdr.portal.v1.RetryFailoverRequest
-	63,  // 223: ezdr.portal.v1.FailoverService.RunFailbackPreflight:input_type -> ezdr.portal.v1.RunFailbackPreflightRequest
-	67,  // 224: ezdr.portal.v1.FailoverService.StartFailback:input_type -> ezdr.portal.v1.StartFailbackRequest
-	69,  // 225: ezdr.portal.v1.FailoverService.GetFailback:input_type -> ezdr.portal.v1.GetFailbackRequest
-	70,  // 226: ezdr.portal.v1.FailoverService.ListFailbacks:input_type -> ezdr.portal.v1.ListFailbacksRequest
-	73,  // 227: ezdr.portal.v1.FailoverService.ConfirmFailback:input_type -> ezdr.portal.v1.ConfirmFailbackRequest
-	75,  // 228: ezdr.portal.v1.FailoverService.RetryFailback:input_type -> ezdr.portal.v1.RetryFailbackRequest
-	80,  // 229: ezdr.portal.v1.DnsService.GetDnsSettings:input_type -> ezdr.portal.v1.GetDnsSettingsRequest
-	82,  // 230: ezdr.portal.v1.DnsService.UpdateDnsSettings:input_type -> ezdr.portal.v1.UpdateDnsSettingsRequest
-	84,  // 231: ezdr.portal.v1.DnsService.TestDnsSettings:input_type -> ezdr.portal.v1.TestDnsSettingsRequest
-	86,  // 232: ezdr.portal.v1.DnsService.GetPlanDnsStatus:input_type -> ezdr.portal.v1.GetPlanDnsStatusRequest
-	88,  // 233: ezdr.portal.v1.DnsService.CheckPlanDns:input_type -> ezdr.portal.v1.CheckPlanDnsRequest
-	92,  // 234: ezdr.portal.v1.TestFailoverService.GetTestOptions:input_type -> ezdr.portal.v1.GetTestOptionsRequest
-	96,  // 235: ezdr.portal.v1.TestFailoverService.StartTest:input_type -> ezdr.portal.v1.StartTestRequest
-	98,  // 236: ezdr.portal.v1.TestFailoverService.GetTest:input_type -> ezdr.portal.v1.GetTestRequest
-	100, // 237: ezdr.portal.v1.TestFailoverService.ListTests:input_type -> ezdr.portal.v1.ListTestsRequest
-	102, // 238: ezdr.portal.v1.TestFailoverService.ExtendTest:input_type -> ezdr.portal.v1.ExtendTestRequest
-	104, // 239: ezdr.portal.v1.TestFailoverService.EndTest:input_type -> ezdr.portal.v1.EndTestRequest
-	106, // 240: ezdr.portal.v1.TestFailoverService.SetTestVerdict:input_type -> ezdr.portal.v1.SetTestVerdictRequest
-	119, // 241: ezdr.portal.v1.AlertService.GetAlertSettings:input_type -> ezdr.portal.v1.GetAlertSettingsRequest
-	121, // 242: ezdr.portal.v1.AlertService.UpdateAlertSettings:input_type -> ezdr.portal.v1.UpdateAlertSettingsRequest
-	123, // 243: ezdr.portal.v1.AlertService.SendTestAlert:input_type -> ezdr.portal.v1.SendTestAlertRequest
-	126, // 244: ezdr.portal.v1.AlertService.ListAlerts:input_type -> ezdr.portal.v1.ListAlertsRequest
-	177, // 245: ezdr.portal.v1.OverviewService.GetOverview:input_type -> ezdr.portal.v1.GetOverviewRequest
-	14,  // 246: ezdr.portal.v1.SetupService.GetSetupStatus:output_type -> ezdr.portal.v1.GetSetupStatusResponse
-	16,  // 247: ezdr.portal.v1.SetupService.CompleteSetup:output_type -> ezdr.portal.v1.CompleteSetupResponse
-	18,  // 248: ezdr.portal.v1.AuthService.Login:output_type -> ezdr.portal.v1.LoginResponse
-	21,  // 249: ezdr.portal.v1.AuthService.VerifyTotp:output_type -> ezdr.portal.v1.VerifyTotpResponse
-	23,  // 250: ezdr.portal.v1.AuthService.Logout:output_type -> ezdr.portal.v1.LogoutResponse
-	25,  // 251: ezdr.portal.v1.AuthService.GetCurrentUser:output_type -> ezdr.portal.v1.GetCurrentUserResponse
-	28,  // 252: ezdr.portal.v1.TokenService.CreateToken:output_type -> ezdr.portal.v1.CreateTokenResponse
-	30,  // 253: ezdr.portal.v1.TokenService.ListTokens:output_type -> ezdr.portal.v1.ListTokensResponse
-	32,  // 254: ezdr.portal.v1.TokenService.RevokeToken:output_type -> ezdr.portal.v1.RevokeTokenResponse
-	43,  // 255: ezdr.portal.v1.HostService.ListHosts:output_type -> ezdr.portal.v1.ListHostsResponse
-	45,  // 256: ezdr.portal.v1.HostService.DeleteHost:output_type -> ezdr.portal.v1.DeleteHostResponse
-	35,  // 257: ezdr.portal.v1.HostService.GetHostInventory:output_type -> ezdr.portal.v1.GetHostInventoryResponse
-	41,  // 258: ezdr.portal.v1.HostService.RefreshInventory:output_type -> ezdr.portal.v1.RefreshInventoryResponse
-	38,  // 259: ezdr.portal.v1.HostService.SetGuestExcluded:output_type -> ezdr.portal.v1.SetGuestExcludedResponse
-	48,  // 260: ezdr.portal.v1.AuditService.ListAuditEvents:output_type -> ezdr.portal.v1.ListAuditEventsResponse
-	147, // 261: ezdr.portal.v1.PlanService.ListPlans:output_type -> ezdr.portal.v1.ListPlansResponse
-	149, // 262: ezdr.portal.v1.PlanService.GetPlan:output_type -> ezdr.portal.v1.GetPlanResponse
-	151, // 263: ezdr.portal.v1.PlanService.CreatePlan:output_type -> ezdr.portal.v1.CreatePlanResponse
-	153, // 264: ezdr.portal.v1.PlanService.UpdatePlan:output_type -> ezdr.portal.v1.UpdatePlanResponse
-	155, // 265: ezdr.portal.v1.PlanService.DeletePlan:output_type -> ezdr.portal.v1.DeletePlanResponse
-	157, // 266: ezdr.portal.v1.PlanService.ValidatePlan:output_type -> ezdr.portal.v1.ValidatePlanResponse
-	159, // 267: ezdr.portal.v1.PlanService.SuggestPlan:output_type -> ezdr.portal.v1.SuggestPlanResponse
-	161, // 268: ezdr.portal.v1.PlanService.ListZreplSetups:output_type -> ezdr.portal.v1.ListZreplSetupsResponse
-	164, // 269: ezdr.portal.v1.PlanService.AdoptZreplSetup:output_type -> ezdr.portal.v1.AdoptZreplSetupResponse
-	166, // 270: ezdr.portal.v1.PlanService.RunTakeoverPreflight:output_type -> ezdr.portal.v1.RunTakeoverPreflightResponse
-	172, // 271: ezdr.portal.v1.PlanService.GetTakeover:output_type -> ezdr.portal.v1.GetTakeoverResponse
-	168, // 272: ezdr.portal.v1.PlanService.StartTakeover:output_type -> ezdr.portal.v1.StartTakeoverResponse
-	170, // 273: ezdr.portal.v1.PlanService.RetryTakeoverRollback:output_type -> ezdr.portal.v1.RetryTakeoverRollbackResponse
-	130, // 274: ezdr.portal.v1.PlanService.PreviewPlanChanges:output_type -> ezdr.portal.v1.PreviewPlanChangesResponse
-	132, // 275: ezdr.portal.v1.PlanService.ActivatePlan:output_type -> ezdr.portal.v1.ActivatePlanResponse
-	134, // 276: ezdr.portal.v1.PlanService.ApplyPlanChanges:output_type -> ezdr.portal.v1.ApplyPlanChangesResponse
-	136, // 277: ezdr.portal.v1.PlanService.DiscardPlanChanges:output_type -> ezdr.portal.v1.DiscardPlanChangesResponse
-	138, // 278: ezdr.portal.v1.PlanService.PausePlan:output_type -> ezdr.portal.v1.PausePlanResponse
-	113, // 279: ezdr.portal.v1.PlanService.SetReplicaAside:output_type -> ezdr.portal.v1.SetReplicaAsideResponse
-	140, // 280: ezdr.portal.v1.PlanService.ResumePlan:output_type -> ezdr.portal.v1.ResumePlanResponse
-	142, // 281: ezdr.portal.v1.PlanService.DeactivatePlan:output_type -> ezdr.portal.v1.DeactivatePlanResponse
-	115, // 282: ezdr.portal.v1.PlanService.GetPlanStatus:output_type -> ezdr.portal.v1.GetPlanStatusResponse
-	190, // 283: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:output_type -> ezdr.portal.v1.PreviewPlanDataDeletionResponse
-	192, // 284: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:output_type -> ezdr.portal.v1.PreviewTakeoverCleanupResponse
-	194, // 285: ezdr.portal.v1.PlanService.StartTakeoverCleanup:output_type -> ezdr.portal.v1.StartTakeoverCleanupResponse
-	196, // 286: ezdr.portal.v1.PlanService.GetDataCleanup:output_type -> ezdr.portal.v1.GetDataCleanupResponse
-	198, // 287: ezdr.portal.v1.PlanService.RetryDataCleanup:output_type -> ezdr.portal.v1.RetryDataCleanupResponse
-	200, // 288: ezdr.portal.v1.PlanService.CancelDataCleanup:output_type -> ezdr.portal.v1.CancelDataCleanupResponse
-	51,  // 289: ezdr.portal.v1.FailoverService.GetFailoverOptions:output_type -> ezdr.portal.v1.GetFailoverOptionsResponse
-	53,  // 290: ezdr.portal.v1.FailoverService.StartFailover:output_type -> ezdr.portal.v1.StartFailoverResponse
-	57,  // 291: ezdr.portal.v1.FailoverService.GetFailover:output_type -> ezdr.portal.v1.GetFailoverResponse
-	56,  // 292: ezdr.portal.v1.FailoverService.ListFailovers:output_type -> ezdr.portal.v1.ListFailoversResponse
-	59,  // 293: ezdr.portal.v1.FailoverService.ConfirmFailover:output_type -> ezdr.portal.v1.ConfirmFailoverResponse
-	61,  // 294: ezdr.portal.v1.FailoverService.RetryFailover:output_type -> ezdr.portal.v1.RetryFailoverResponse
-	64,  // 295: ezdr.portal.v1.FailoverService.RunFailbackPreflight:output_type -> ezdr.portal.v1.RunFailbackPreflightResponse
-	68,  // 296: ezdr.portal.v1.FailoverService.StartFailback:output_type -> ezdr.portal.v1.StartFailbackResponse
-	72,  // 297: ezdr.portal.v1.FailoverService.GetFailback:output_type -> ezdr.portal.v1.GetFailbackResponse
-	71,  // 298: ezdr.portal.v1.FailoverService.ListFailbacks:output_type -> ezdr.portal.v1.ListFailbacksResponse
-	74,  // 299: ezdr.portal.v1.FailoverService.ConfirmFailback:output_type -> ezdr.portal.v1.ConfirmFailbackResponse
-	76,  // 300: ezdr.portal.v1.FailoverService.RetryFailback:output_type -> ezdr.portal.v1.RetryFailbackResponse
-	81,  // 301: ezdr.portal.v1.DnsService.GetDnsSettings:output_type -> ezdr.portal.v1.GetDnsSettingsResponse
-	83,  // 302: ezdr.portal.v1.DnsService.UpdateDnsSettings:output_type -> ezdr.portal.v1.UpdateDnsSettingsResponse
-	85,  // 303: ezdr.portal.v1.DnsService.TestDnsSettings:output_type -> ezdr.portal.v1.TestDnsSettingsResponse
-	87,  // 304: ezdr.portal.v1.DnsService.GetPlanDnsStatus:output_type -> ezdr.portal.v1.GetPlanDnsStatusResponse
-	89,  // 305: ezdr.portal.v1.DnsService.CheckPlanDns:output_type -> ezdr.portal.v1.CheckPlanDnsResponse
-	93,  // 306: ezdr.portal.v1.TestFailoverService.GetTestOptions:output_type -> ezdr.portal.v1.GetTestOptionsResponse
-	97,  // 307: ezdr.portal.v1.TestFailoverService.StartTest:output_type -> ezdr.portal.v1.StartTestResponse
-	99,  // 308: ezdr.portal.v1.TestFailoverService.GetTest:output_type -> ezdr.portal.v1.GetTestResponse
-	101, // 309: ezdr.portal.v1.TestFailoverService.ListTests:output_type -> ezdr.portal.v1.ListTestsResponse
-	103, // 310: ezdr.portal.v1.TestFailoverService.ExtendTest:output_type -> ezdr.portal.v1.ExtendTestResponse
-	105, // 311: ezdr.portal.v1.TestFailoverService.EndTest:output_type -> ezdr.portal.v1.EndTestResponse
-	107, // 312: ezdr.portal.v1.TestFailoverService.SetTestVerdict:output_type -> ezdr.portal.v1.SetTestVerdictResponse
-	120, // 313: ezdr.portal.v1.AlertService.GetAlertSettings:output_type -> ezdr.portal.v1.GetAlertSettingsResponse
-	122, // 314: ezdr.portal.v1.AlertService.UpdateAlertSettings:output_type -> ezdr.portal.v1.UpdateAlertSettingsResponse
-	124, // 315: ezdr.portal.v1.AlertService.SendTestAlert:output_type -> ezdr.portal.v1.SendTestAlertResponse
-	127, // 316: ezdr.portal.v1.AlertService.ListAlerts:output_type -> ezdr.portal.v1.ListAlertsResponse
-	178, // 317: ezdr.portal.v1.OverviewService.GetOverview:output_type -> ezdr.portal.v1.GetOverviewResponse
-	246, // [246:318] is the sub-list for method output_type
-	174, // [174:246] is the sub-list for method input_type
-	174, // [174:174] is the sub-list for extension type_name
-	174, // [174:174] is the sub-list for extension extendee
-	0,   // [0:174] is the sub-list for field type_name
+	212, // 159: ezdr.portal.v1.DataCleanup.started_at:type_name -> google.protobuf.Timestamp
+	212, // 160: ezdr.portal.v1.DataCleanup.completed_at:type_name -> google.protobuf.Timestamp
+	186, // 161: ezdr.portal.v1.DataCleanup.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	177, // 162: ezdr.portal.v1.DataCleanup.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	186, // 163: ezdr.portal.v1.PreviewPlanDataDeletionResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	186, // 164: ezdr.portal.v1.PreviewTakeoverCleanupResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	12,  // 165: ezdr.portal.v1.LeftoverReplica.reason:type_name -> ezdr.portal.v1.LeftoverReason
+	194, // 166: ezdr.portal.v1.ListLeftoverReplicasResponse.replicas:type_name -> ezdr.portal.v1.LeftoverReplica
+	186, // 167: ezdr.portal.v1.PreviewLeftoverDeletionResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	189, // 168: ezdr.portal.v1.StartLeftoverDeletionResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	189, // 169: ezdr.portal.v1.StartTakeoverCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	10,  // 170: ezdr.portal.v1.GetDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
+	189, // 171: ezdr.portal.v1.GetDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	10,  // 172: ezdr.portal.v1.RetryDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
+	189, // 173: ezdr.portal.v1.RetryDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	10,  // 174: ezdr.portal.v1.CancelDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
+	189, // 175: ezdr.portal.v1.CancelDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	40,  // 176: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry.value:type_name -> ezdr.portal.v1.PlanRef
+	37,  // 177: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry.value:type_name -> ezdr.portal.v1.GuestExclusion
+	14,  // 178: ezdr.portal.v1.SetupService.GetSetupStatus:input_type -> ezdr.portal.v1.GetSetupStatusRequest
+	16,  // 179: ezdr.portal.v1.SetupService.CompleteSetup:input_type -> ezdr.portal.v1.CompleteSetupRequest
+	18,  // 180: ezdr.portal.v1.AuthService.Login:input_type -> ezdr.portal.v1.LoginRequest
+	21,  // 181: ezdr.portal.v1.AuthService.VerifyTotp:input_type -> ezdr.portal.v1.VerifyTotpRequest
+	23,  // 182: ezdr.portal.v1.AuthService.Logout:input_type -> ezdr.portal.v1.LogoutRequest
+	25,  // 183: ezdr.portal.v1.AuthService.GetCurrentUser:input_type -> ezdr.portal.v1.GetCurrentUserRequest
+	28,  // 184: ezdr.portal.v1.TokenService.CreateToken:input_type -> ezdr.portal.v1.CreateTokenRequest
+	30,  // 185: ezdr.portal.v1.TokenService.ListTokens:input_type -> ezdr.portal.v1.ListTokensRequest
+	32,  // 186: ezdr.portal.v1.TokenService.RevokeToken:input_type -> ezdr.portal.v1.RevokeTokenRequest
+	43,  // 187: ezdr.portal.v1.HostService.ListHosts:input_type -> ezdr.portal.v1.ListHostsRequest
+	45,  // 188: ezdr.portal.v1.HostService.DeleteHost:input_type -> ezdr.portal.v1.DeleteHostRequest
+	35,  // 189: ezdr.portal.v1.HostService.GetHostInventory:input_type -> ezdr.portal.v1.GetHostInventoryRequest
+	41,  // 190: ezdr.portal.v1.HostService.RefreshInventory:input_type -> ezdr.portal.v1.RefreshInventoryRequest
+	38,  // 191: ezdr.portal.v1.HostService.SetGuestExcluded:input_type -> ezdr.portal.v1.SetGuestExcludedRequest
+	48,  // 192: ezdr.portal.v1.AuditService.ListAuditEvents:input_type -> ezdr.portal.v1.ListAuditEventsRequest
+	147, // 193: ezdr.portal.v1.PlanService.ListPlans:input_type -> ezdr.portal.v1.ListPlansRequest
+	149, // 194: ezdr.portal.v1.PlanService.GetPlan:input_type -> ezdr.portal.v1.GetPlanRequest
+	151, // 195: ezdr.portal.v1.PlanService.CreatePlan:input_type -> ezdr.portal.v1.CreatePlanRequest
+	153, // 196: ezdr.portal.v1.PlanService.UpdatePlan:input_type -> ezdr.portal.v1.UpdatePlanRequest
+	155, // 197: ezdr.portal.v1.PlanService.DeletePlan:input_type -> ezdr.portal.v1.DeletePlanRequest
+	157, // 198: ezdr.portal.v1.PlanService.ValidatePlan:input_type -> ezdr.portal.v1.ValidatePlanRequest
+	159, // 199: ezdr.portal.v1.PlanService.SuggestPlan:input_type -> ezdr.portal.v1.SuggestPlanRequest
+	161, // 200: ezdr.portal.v1.PlanService.ListZreplSetups:input_type -> ezdr.portal.v1.ListZreplSetupsRequest
+	164, // 201: ezdr.portal.v1.PlanService.AdoptZreplSetup:input_type -> ezdr.portal.v1.AdoptZreplSetupRequest
+	166, // 202: ezdr.portal.v1.PlanService.RunTakeoverPreflight:input_type -> ezdr.portal.v1.RunTakeoverPreflightRequest
+	172, // 203: ezdr.portal.v1.PlanService.GetTakeover:input_type -> ezdr.portal.v1.GetTakeoverRequest
+	168, // 204: ezdr.portal.v1.PlanService.StartTakeover:input_type -> ezdr.portal.v1.StartTakeoverRequest
+	170, // 205: ezdr.portal.v1.PlanService.RetryTakeoverRollback:input_type -> ezdr.portal.v1.RetryTakeoverRollbackRequest
+	130, // 206: ezdr.portal.v1.PlanService.PreviewPlanChanges:input_type -> ezdr.portal.v1.PreviewPlanChangesRequest
+	132, // 207: ezdr.portal.v1.PlanService.ActivatePlan:input_type -> ezdr.portal.v1.ActivatePlanRequest
+	134, // 208: ezdr.portal.v1.PlanService.ApplyPlanChanges:input_type -> ezdr.portal.v1.ApplyPlanChangesRequest
+	136, // 209: ezdr.portal.v1.PlanService.DiscardPlanChanges:input_type -> ezdr.portal.v1.DiscardPlanChangesRequest
+	138, // 210: ezdr.portal.v1.PlanService.PausePlan:input_type -> ezdr.portal.v1.PausePlanRequest
+	113, // 211: ezdr.portal.v1.PlanService.SetReplicaAside:input_type -> ezdr.portal.v1.SetReplicaAsideRequest
+	140, // 212: ezdr.portal.v1.PlanService.ResumePlan:input_type -> ezdr.portal.v1.ResumePlanRequest
+	142, // 213: ezdr.portal.v1.PlanService.DeactivatePlan:input_type -> ezdr.portal.v1.DeactivatePlanRequest
+	115, // 214: ezdr.portal.v1.PlanService.GetPlanStatus:input_type -> ezdr.portal.v1.GetPlanStatusRequest
+	190, // 215: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:input_type -> ezdr.portal.v1.PreviewPlanDataDeletionRequest
+	192, // 216: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:input_type -> ezdr.portal.v1.PreviewTakeoverCleanupRequest
+	201, // 217: ezdr.portal.v1.PlanService.StartTakeoverCleanup:input_type -> ezdr.portal.v1.StartTakeoverCleanupRequest
+	195, // 218: ezdr.portal.v1.PlanService.ListLeftoverReplicas:input_type -> ezdr.portal.v1.ListLeftoverReplicasRequest
+	197, // 219: ezdr.portal.v1.PlanService.PreviewLeftoverDeletion:input_type -> ezdr.portal.v1.PreviewLeftoverDeletionRequest
+	199, // 220: ezdr.portal.v1.PlanService.StartLeftoverDeletion:input_type -> ezdr.portal.v1.StartLeftoverDeletionRequest
+	203, // 221: ezdr.portal.v1.PlanService.GetDataCleanup:input_type -> ezdr.portal.v1.GetDataCleanupRequest
+	205, // 222: ezdr.portal.v1.PlanService.RetryDataCleanup:input_type -> ezdr.portal.v1.RetryDataCleanupRequest
+	207, // 223: ezdr.portal.v1.PlanService.CancelDataCleanup:input_type -> ezdr.portal.v1.CancelDataCleanupRequest
+	51,  // 224: ezdr.portal.v1.FailoverService.GetFailoverOptions:input_type -> ezdr.portal.v1.GetFailoverOptionsRequest
+	53,  // 225: ezdr.portal.v1.FailoverService.StartFailover:input_type -> ezdr.portal.v1.StartFailoverRequest
+	55,  // 226: ezdr.portal.v1.FailoverService.GetFailover:input_type -> ezdr.portal.v1.GetFailoverRequest
+	56,  // 227: ezdr.portal.v1.FailoverService.ListFailovers:input_type -> ezdr.portal.v1.ListFailoversRequest
+	59,  // 228: ezdr.portal.v1.FailoverService.ConfirmFailover:input_type -> ezdr.portal.v1.ConfirmFailoverRequest
+	61,  // 229: ezdr.portal.v1.FailoverService.RetryFailover:input_type -> ezdr.portal.v1.RetryFailoverRequest
+	64,  // 230: ezdr.portal.v1.FailoverService.RunFailbackPreflight:input_type -> ezdr.portal.v1.RunFailbackPreflightRequest
+	68,  // 231: ezdr.portal.v1.FailoverService.StartFailback:input_type -> ezdr.portal.v1.StartFailbackRequest
+	70,  // 232: ezdr.portal.v1.FailoverService.GetFailback:input_type -> ezdr.portal.v1.GetFailbackRequest
+	71,  // 233: ezdr.portal.v1.FailoverService.ListFailbacks:input_type -> ezdr.portal.v1.ListFailbacksRequest
+	74,  // 234: ezdr.portal.v1.FailoverService.ConfirmFailback:input_type -> ezdr.portal.v1.ConfirmFailbackRequest
+	76,  // 235: ezdr.portal.v1.FailoverService.RetryFailback:input_type -> ezdr.portal.v1.RetryFailbackRequest
+	81,  // 236: ezdr.portal.v1.DnsService.GetDnsSettings:input_type -> ezdr.portal.v1.GetDnsSettingsRequest
+	83,  // 237: ezdr.portal.v1.DnsService.UpdateDnsSettings:input_type -> ezdr.portal.v1.UpdateDnsSettingsRequest
+	85,  // 238: ezdr.portal.v1.DnsService.TestDnsSettings:input_type -> ezdr.portal.v1.TestDnsSettingsRequest
+	87,  // 239: ezdr.portal.v1.DnsService.GetPlanDnsStatus:input_type -> ezdr.portal.v1.GetPlanDnsStatusRequest
+	89,  // 240: ezdr.portal.v1.DnsService.CheckPlanDns:input_type -> ezdr.portal.v1.CheckPlanDnsRequest
+	93,  // 241: ezdr.portal.v1.TestFailoverService.GetTestOptions:input_type -> ezdr.portal.v1.GetTestOptionsRequest
+	97,  // 242: ezdr.portal.v1.TestFailoverService.StartTest:input_type -> ezdr.portal.v1.StartTestRequest
+	99,  // 243: ezdr.portal.v1.TestFailoverService.GetTest:input_type -> ezdr.portal.v1.GetTestRequest
+	101, // 244: ezdr.portal.v1.TestFailoverService.ListTests:input_type -> ezdr.portal.v1.ListTestsRequest
+	103, // 245: ezdr.portal.v1.TestFailoverService.ExtendTest:input_type -> ezdr.portal.v1.ExtendTestRequest
+	105, // 246: ezdr.portal.v1.TestFailoverService.EndTest:input_type -> ezdr.portal.v1.EndTestRequest
+	107, // 247: ezdr.portal.v1.TestFailoverService.SetTestVerdict:input_type -> ezdr.portal.v1.SetTestVerdictRequest
+	120, // 248: ezdr.portal.v1.AlertService.GetAlertSettings:input_type -> ezdr.portal.v1.GetAlertSettingsRequest
+	122, // 249: ezdr.portal.v1.AlertService.UpdateAlertSettings:input_type -> ezdr.portal.v1.UpdateAlertSettingsRequest
+	124, // 250: ezdr.portal.v1.AlertService.SendTestAlert:input_type -> ezdr.portal.v1.SendTestAlertRequest
+	127, // 251: ezdr.portal.v1.AlertService.ListAlerts:input_type -> ezdr.portal.v1.ListAlertsRequest
+	178, // 252: ezdr.portal.v1.OverviewService.GetOverview:input_type -> ezdr.portal.v1.GetOverviewRequest
+	15,  // 253: ezdr.portal.v1.SetupService.GetSetupStatus:output_type -> ezdr.portal.v1.GetSetupStatusResponse
+	17,  // 254: ezdr.portal.v1.SetupService.CompleteSetup:output_type -> ezdr.portal.v1.CompleteSetupResponse
+	19,  // 255: ezdr.portal.v1.AuthService.Login:output_type -> ezdr.portal.v1.LoginResponse
+	22,  // 256: ezdr.portal.v1.AuthService.VerifyTotp:output_type -> ezdr.portal.v1.VerifyTotpResponse
+	24,  // 257: ezdr.portal.v1.AuthService.Logout:output_type -> ezdr.portal.v1.LogoutResponse
+	26,  // 258: ezdr.portal.v1.AuthService.GetCurrentUser:output_type -> ezdr.portal.v1.GetCurrentUserResponse
+	29,  // 259: ezdr.portal.v1.TokenService.CreateToken:output_type -> ezdr.portal.v1.CreateTokenResponse
+	31,  // 260: ezdr.portal.v1.TokenService.ListTokens:output_type -> ezdr.portal.v1.ListTokensResponse
+	33,  // 261: ezdr.portal.v1.TokenService.RevokeToken:output_type -> ezdr.portal.v1.RevokeTokenResponse
+	44,  // 262: ezdr.portal.v1.HostService.ListHosts:output_type -> ezdr.portal.v1.ListHostsResponse
+	46,  // 263: ezdr.portal.v1.HostService.DeleteHost:output_type -> ezdr.portal.v1.DeleteHostResponse
+	36,  // 264: ezdr.portal.v1.HostService.GetHostInventory:output_type -> ezdr.portal.v1.GetHostInventoryResponse
+	42,  // 265: ezdr.portal.v1.HostService.RefreshInventory:output_type -> ezdr.portal.v1.RefreshInventoryResponse
+	39,  // 266: ezdr.portal.v1.HostService.SetGuestExcluded:output_type -> ezdr.portal.v1.SetGuestExcludedResponse
+	49,  // 267: ezdr.portal.v1.AuditService.ListAuditEvents:output_type -> ezdr.portal.v1.ListAuditEventsResponse
+	148, // 268: ezdr.portal.v1.PlanService.ListPlans:output_type -> ezdr.portal.v1.ListPlansResponse
+	150, // 269: ezdr.portal.v1.PlanService.GetPlan:output_type -> ezdr.portal.v1.GetPlanResponse
+	152, // 270: ezdr.portal.v1.PlanService.CreatePlan:output_type -> ezdr.portal.v1.CreatePlanResponse
+	154, // 271: ezdr.portal.v1.PlanService.UpdatePlan:output_type -> ezdr.portal.v1.UpdatePlanResponse
+	156, // 272: ezdr.portal.v1.PlanService.DeletePlan:output_type -> ezdr.portal.v1.DeletePlanResponse
+	158, // 273: ezdr.portal.v1.PlanService.ValidatePlan:output_type -> ezdr.portal.v1.ValidatePlanResponse
+	160, // 274: ezdr.portal.v1.PlanService.SuggestPlan:output_type -> ezdr.portal.v1.SuggestPlanResponse
+	162, // 275: ezdr.portal.v1.PlanService.ListZreplSetups:output_type -> ezdr.portal.v1.ListZreplSetupsResponse
+	165, // 276: ezdr.portal.v1.PlanService.AdoptZreplSetup:output_type -> ezdr.portal.v1.AdoptZreplSetupResponse
+	167, // 277: ezdr.portal.v1.PlanService.RunTakeoverPreflight:output_type -> ezdr.portal.v1.RunTakeoverPreflightResponse
+	173, // 278: ezdr.portal.v1.PlanService.GetTakeover:output_type -> ezdr.portal.v1.GetTakeoverResponse
+	169, // 279: ezdr.portal.v1.PlanService.StartTakeover:output_type -> ezdr.portal.v1.StartTakeoverResponse
+	171, // 280: ezdr.portal.v1.PlanService.RetryTakeoverRollback:output_type -> ezdr.portal.v1.RetryTakeoverRollbackResponse
+	131, // 281: ezdr.portal.v1.PlanService.PreviewPlanChanges:output_type -> ezdr.portal.v1.PreviewPlanChangesResponse
+	133, // 282: ezdr.portal.v1.PlanService.ActivatePlan:output_type -> ezdr.portal.v1.ActivatePlanResponse
+	135, // 283: ezdr.portal.v1.PlanService.ApplyPlanChanges:output_type -> ezdr.portal.v1.ApplyPlanChangesResponse
+	137, // 284: ezdr.portal.v1.PlanService.DiscardPlanChanges:output_type -> ezdr.portal.v1.DiscardPlanChangesResponse
+	139, // 285: ezdr.portal.v1.PlanService.PausePlan:output_type -> ezdr.portal.v1.PausePlanResponse
+	114, // 286: ezdr.portal.v1.PlanService.SetReplicaAside:output_type -> ezdr.portal.v1.SetReplicaAsideResponse
+	141, // 287: ezdr.portal.v1.PlanService.ResumePlan:output_type -> ezdr.portal.v1.ResumePlanResponse
+	143, // 288: ezdr.portal.v1.PlanService.DeactivatePlan:output_type -> ezdr.portal.v1.DeactivatePlanResponse
+	116, // 289: ezdr.portal.v1.PlanService.GetPlanStatus:output_type -> ezdr.portal.v1.GetPlanStatusResponse
+	191, // 290: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:output_type -> ezdr.portal.v1.PreviewPlanDataDeletionResponse
+	193, // 291: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:output_type -> ezdr.portal.v1.PreviewTakeoverCleanupResponse
+	202, // 292: ezdr.portal.v1.PlanService.StartTakeoverCleanup:output_type -> ezdr.portal.v1.StartTakeoverCleanupResponse
+	196, // 293: ezdr.portal.v1.PlanService.ListLeftoverReplicas:output_type -> ezdr.portal.v1.ListLeftoverReplicasResponse
+	198, // 294: ezdr.portal.v1.PlanService.PreviewLeftoverDeletion:output_type -> ezdr.portal.v1.PreviewLeftoverDeletionResponse
+	200, // 295: ezdr.portal.v1.PlanService.StartLeftoverDeletion:output_type -> ezdr.portal.v1.StartLeftoverDeletionResponse
+	204, // 296: ezdr.portal.v1.PlanService.GetDataCleanup:output_type -> ezdr.portal.v1.GetDataCleanupResponse
+	206, // 297: ezdr.portal.v1.PlanService.RetryDataCleanup:output_type -> ezdr.portal.v1.RetryDataCleanupResponse
+	208, // 298: ezdr.portal.v1.PlanService.CancelDataCleanup:output_type -> ezdr.portal.v1.CancelDataCleanupResponse
+	52,  // 299: ezdr.portal.v1.FailoverService.GetFailoverOptions:output_type -> ezdr.portal.v1.GetFailoverOptionsResponse
+	54,  // 300: ezdr.portal.v1.FailoverService.StartFailover:output_type -> ezdr.portal.v1.StartFailoverResponse
+	58,  // 301: ezdr.portal.v1.FailoverService.GetFailover:output_type -> ezdr.portal.v1.GetFailoverResponse
+	57,  // 302: ezdr.portal.v1.FailoverService.ListFailovers:output_type -> ezdr.portal.v1.ListFailoversResponse
+	60,  // 303: ezdr.portal.v1.FailoverService.ConfirmFailover:output_type -> ezdr.portal.v1.ConfirmFailoverResponse
+	62,  // 304: ezdr.portal.v1.FailoverService.RetryFailover:output_type -> ezdr.portal.v1.RetryFailoverResponse
+	65,  // 305: ezdr.portal.v1.FailoverService.RunFailbackPreflight:output_type -> ezdr.portal.v1.RunFailbackPreflightResponse
+	69,  // 306: ezdr.portal.v1.FailoverService.StartFailback:output_type -> ezdr.portal.v1.StartFailbackResponse
+	73,  // 307: ezdr.portal.v1.FailoverService.GetFailback:output_type -> ezdr.portal.v1.GetFailbackResponse
+	72,  // 308: ezdr.portal.v1.FailoverService.ListFailbacks:output_type -> ezdr.portal.v1.ListFailbacksResponse
+	75,  // 309: ezdr.portal.v1.FailoverService.ConfirmFailback:output_type -> ezdr.portal.v1.ConfirmFailbackResponse
+	77,  // 310: ezdr.portal.v1.FailoverService.RetryFailback:output_type -> ezdr.portal.v1.RetryFailbackResponse
+	82,  // 311: ezdr.portal.v1.DnsService.GetDnsSettings:output_type -> ezdr.portal.v1.GetDnsSettingsResponse
+	84,  // 312: ezdr.portal.v1.DnsService.UpdateDnsSettings:output_type -> ezdr.portal.v1.UpdateDnsSettingsResponse
+	86,  // 313: ezdr.portal.v1.DnsService.TestDnsSettings:output_type -> ezdr.portal.v1.TestDnsSettingsResponse
+	88,  // 314: ezdr.portal.v1.DnsService.GetPlanDnsStatus:output_type -> ezdr.portal.v1.GetPlanDnsStatusResponse
+	90,  // 315: ezdr.portal.v1.DnsService.CheckPlanDns:output_type -> ezdr.portal.v1.CheckPlanDnsResponse
+	94,  // 316: ezdr.portal.v1.TestFailoverService.GetTestOptions:output_type -> ezdr.portal.v1.GetTestOptionsResponse
+	98,  // 317: ezdr.portal.v1.TestFailoverService.StartTest:output_type -> ezdr.portal.v1.StartTestResponse
+	100, // 318: ezdr.portal.v1.TestFailoverService.GetTest:output_type -> ezdr.portal.v1.GetTestResponse
+	102, // 319: ezdr.portal.v1.TestFailoverService.ListTests:output_type -> ezdr.portal.v1.ListTestsResponse
+	104, // 320: ezdr.portal.v1.TestFailoverService.ExtendTest:output_type -> ezdr.portal.v1.ExtendTestResponse
+	106, // 321: ezdr.portal.v1.TestFailoverService.EndTest:output_type -> ezdr.portal.v1.EndTestResponse
+	108, // 322: ezdr.portal.v1.TestFailoverService.SetTestVerdict:output_type -> ezdr.portal.v1.SetTestVerdictResponse
+	121, // 323: ezdr.portal.v1.AlertService.GetAlertSettings:output_type -> ezdr.portal.v1.GetAlertSettingsResponse
+	123, // 324: ezdr.portal.v1.AlertService.UpdateAlertSettings:output_type -> ezdr.portal.v1.UpdateAlertSettingsResponse
+	125, // 325: ezdr.portal.v1.AlertService.SendTestAlert:output_type -> ezdr.portal.v1.SendTestAlertResponse
+	128, // 326: ezdr.portal.v1.AlertService.ListAlerts:output_type -> ezdr.portal.v1.ListAlertsResponse
+	179, // 327: ezdr.portal.v1.OverviewService.GetOverview:output_type -> ezdr.portal.v1.GetOverviewResponse
+	253, // [253:328] is the sub-list for method output_type
+	178, // [178:253] is the sub-list for method input_type
+	178, // [178:178] is the sub-list for extension type_name
+	178, // [178:178] is the sub-list for extension extendee
+	0,   // [0:178] is the sub-list for field type_name
 }
 
 func init() { file_ezdr_portal_v1_portal_proto_init() }
@@ -13280,8 +13798,8 @@ func file_ezdr_portal_v1_portal_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ezdr_portal_v1_portal_proto_rawDesc), len(file_ezdr_portal_v1_portal_proto_rawDesc)),
-			NumEnums:      13,
-			NumMessages:   191,
+			NumEnums:      14,
+			NumMessages:   198,
 			NumExtensions: 0,
 			NumServices:   11,
 		},

@@ -35,13 +35,17 @@ const (
 )
 
 var cleanupTables = map[portalv1.DataCleanupKind]string{
-	portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN:     store.CleanupPlan,
-	portalv1.DataCleanupKind_DATA_CLEANUP_KIND_TAKEOVER: store.CleanupTakeover,
+	portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN:      store.CleanupPlan,
+	portalv1.DataCleanupKind_DATA_CLEANUP_KIND_TAKEOVER:  store.CleanupTakeover,
+	portalv1.DataCleanupKind_DATA_CLEANUP_KIND_LEFTOVERS: store.CleanupLeftover,
 }
 
 func cleanupStepNames(kind portalv1.DataCleanupKind) []string {
-	if kind == portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN {
+	switch kind {
+	case portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN:
 		return []string{"Clean up the primary", "Delete the replicas on the DR host", "Delete the plan"}
+	case portalv1.DataCleanupKind_DATA_CLEANUP_KIND_LEFTOVERS:
+		return []string{"Clean up the primary", "Delete the replicas on the DR host"}
 	}
 	return []string{"Clean up the primary", "Clean up the DR host"}
 }
@@ -96,7 +100,7 @@ func (d *Deps) scanCleanup(ctx context.Context, spec *planv1.PlanSpec, pri, dr r
 			}
 			hc.Datasets = append(hc.Datasets, &portalv1.DatasetCleanup{Dataset: s.Dataset, Destroy: t.Destroy, Prefix: t.Prefix,
 				EmptyParentsBelow: t.EmptyParentsBelow, ReclaimBytes: s.ReclaimBytes, Snapshots: s.Snapshots,
-				Bookmarks: s.Bookmarks, Skipped: s.Skipped, Problems: s.Problems})
+				Bookmarks: s.Bookmarks, Skipped: s.Skipped, Problems: s.Problems, ReleaseJobs: t.ReleaseJobs, HeldByJobs: s.HeldByJobs})
 			hc.ReclaimBytes += s.ReclaimBytes
 			for _, p := range s.Problems {
 				preview.Problems = append(preview.Problems, fmt.Sprintf("%s: %s: %s", hc.Hostname, s.Dataset, p))
@@ -113,7 +117,7 @@ func fingerprint(p *portalv1.DataCleanupPreview) string {
 	for _, hc := range p.Hosts {
 		fmt.Fprintf(h, "host %q %q\n", hc.HostId, hc.ReleaseJobs)
 		for _, ds := range hc.Datasets {
-			fmt.Fprintf(h, "dataset %q %v %q %q\n", ds.Dataset, ds.Destroy, ds.Prefix, ds.EmptyParentsBelow)
+			fmt.Fprintf(h, "dataset %q %v %q %q %q\n", ds.Dataset, ds.Destroy, ds.Prefix, ds.EmptyParentsBelow, ds.ReleaseJobs)
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil))
@@ -247,7 +251,7 @@ func (s PlanService) startCleanup(ctx context.Context, sp store.Plan, kind porta
 	if len(p.Problems) > 0 {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New(strings.Join(p.Problems, "; ")))
 	}
-	if kind == portalv1.DataCleanupKind_DATA_CLEANUP_KIND_TAKEOVER && empty(p) {
+	if kind != portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN && empty(p) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("there is nothing to clean up"))
 	}
 	now := time.Now()
@@ -269,8 +273,11 @@ func (s PlanService) startCleanup(ctx context.Context, sp store.Plan, kind porta
 		return nil, internalError(err)
 	}
 	action, what := "plan.takeover_cleanup_start", fmt.Sprintf("plan %q: cleaning up after the old zrepl jobs", sp.Name)
-	if kind == portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN {
+	switch kind {
+	case portalv1.DataCleanupKind_DATA_CLEANUP_KIND_PLAN:
 		action, what = "plan.delete_data_start", fmt.Sprintf("plan %q: deleting its replicated data, then the plan", sp.Name)
+	case portalv1.DataCleanupKind_DATA_CLEANUP_KIND_LEFTOVERS:
+		action, what = "plan.leftovers_delete_start", fmt.Sprintf("plan %q: deleting %d replica(s) it no longer replicates", sp.Name, len(p.GetHosts()[1].GetDatasets()))
 	}
 	s.audit(ctx, c.StartedBy, action, "plan:"+sp.ID, what)
 	go s.runCleanup(context.WithoutCancel(ctx), kind, c.Id, sp.ID)
@@ -377,6 +384,16 @@ func (d *Deps) runCleanup(ctx context.Context, kind portalv1.DataCleanupKind, id
 			slog.Error("cleanup: save", "plan", planID, "err", err)
 			return
 		}
+		if kind == portalv1.DataCleanupKind_DATA_CLEANUP_KIND_LEFTOVERS {
+			// What's deleted must still not be replicated, by any plan.
+			if err := d.checkLeftoverStep(ctx, c.Preview.GetHosts()[step]); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				d.failCleanup(ctx, kind, planID, step, err)
+				return
+			}
+		}
 		status, detail, err := d.cleanupHost(ctx, c.Preview.GetHosts()[step])
 		if ctx.Err() != nil {
 			return // the step runs again after a restart
@@ -408,7 +425,7 @@ func (d *Deps) cleanupHost(ctx context.Context, h *portalv1.HostDataCleanup) (st
 	var targets []*clientv1.DataTarget
 	for _, ds := range h.Datasets {
 		targets = append(targets, &clientv1.DataTarget{Dataset: ds.Dataset, Destroy: ds.Destroy, Prefix: ds.Prefix,
-			EmptyParentsBelow: ds.EmptyParentsBelow})
+			EmptyParentsBelow: ds.EmptyParentsBelow, ReleaseJobs: ds.ReleaseJobs})
 	}
 	ack, err := d.request(ctx, h.HostId, cleanupTimeout, &clientv1.Action{Kind: &clientv1.Action_DataCleanup{
 		DataCleanup: &clientv1.DataCleanup{Targets: targets, ReleaseJobs: h.ReleaseJobs}}})

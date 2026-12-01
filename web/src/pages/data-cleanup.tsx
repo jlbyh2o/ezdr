@@ -17,14 +17,17 @@ import {
   DataCleanupKind,
   type DataCleanupPreview,
   DataCleanupState,
+  LeftoverReason,
   type Plan,
 } from '@/gen/ezdr/portal/v1/portal_pb'
 import { errorMessage, planClient } from '@/lib/api'
 import { formatBytes, formatRelative } from '@/lib/format'
 import { usePoll } from '@/lib/use-poll'
 
-// Cleaning up replicated data: deleting a plan's data with the plan, and
-// removing what a takeover's old zrepl jobs left (docs/design/cleanup.md).
+// Cleaning up replicated data: deleting a plan's data with the plan,
+// removing what a takeover's old zrepl jobs left (docs/design/cleanup.md),
+// and deleting replicas a plan no longer replicates
+// (docs/design/removed-guests.md).
 
 // CleanupPreview lists what a cleanup removes on each host.
 export function CleanupPreview({ preview }: { preview: DataCleanupPreview }) {
@@ -82,6 +85,9 @@ export function CleanupPreview({ preview }: { preview: DataCleanupPreview }) {
                       {d.destroy
                         ? `the dataset and its ${d.snapshots} snapshot(s)`
                         : `${d.snapshots} snapshot(s)${d.bookmarks ? ` and ${d.bookmarks} bookmark(s)` : ''} named ${d.prefix}*`}
+                      {d.releaseJobs.length > 0 && (
+                        <div className="text-muted-foreground">after releasing the plan's zrepl holds and cursors on it</div>
+                      )}
                     </TableCell>
                     <TableCell className="text-right text-xs">{formatBytes(d.reclaimBytes)}</TableCell>
                   </TableRow>
@@ -414,6 +420,212 @@ function TakeoverCleanupDialog({ planId, onClose, onStarted }: { planId: string;
           </Button>
           <Button variant="destructive" disabled={busy || !preview || nothing || preview.problems.length > 0} onClick={() => void start()}>
             Clean up
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const leftoverReasons: Record<LeftoverReason, string> = {
+  [LeftoverReason.UNSPECIFIED]: '',
+  [LeftoverReason.REMOVED_FROM_PLAN]: 'Removed from the plan',
+  [LeftoverReason.NOT_ON_PRIMARY]: 'Not on the primary any more',
+  [LeftoverReason.DISK_REMOVED]: 'Disk removed from the guest',
+  [LeftoverReason.SET_ASIDE]: 'Set aside after its disk was replaced',
+}
+
+// LeftoversCard lists the replicas a plan no longer replicates and deletes
+// the chosen ones (docs/design/removed-guests.md, section 5). It shows
+// nothing when there are none and no deletion to follow.
+export function LeftoversCard({ plan }: { plan: Plan }) {
+  const [running, setRunning] = useState(false)
+  const [chosen, setChosen] = useState<Set<string>>()
+  const [open, setOpen] = useState(false)
+  const { data: list, reload: reloadList } = usePoll(() => planClient.listLeftoverReplicas({ planId: plan.id }), 30_000)
+  const { data, reload } = usePoll(async () => {
+    const r = await planClient.getDataCleanup({ planId: plan.id, kind: DataCleanupKind.LEFTOVERS })
+    const now = r.cleanup?.state === DataCleanupState.RUNNING
+    if (running && !now) void reloadList()
+    setRunning(now)
+    return r
+  }, running ? 3000 : 30_000)
+  const replicas = list?.replicas ?? []
+  const c = data?.cleanup
+  const following = c && (c.state === DataCleanupState.RUNNING || c.state === DataCleanupState.FAILED)
+  if (replicas.length === 0 && !following) return null
+
+  // All by default; a choice only counts the replicas still listed.
+  const listed = replicas.map((r) => r.dataset)
+  const selected = new Set(chosen ? listed.filter((ds) => chosen.has(ds)) : listed)
+  const total = replicas.filter((r) => selected.has(r.dataset)).reduce((sum, r) => sum + r.usedBytes, 0n)
+  const toggle = (ds: string, on: boolean) => {
+    const next = new Set(selected)
+    if (on) next.add(ds)
+    else next.delete(ds)
+    setChosen(next)
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          Data no longer replicated
+          {following && (
+            <StatusBadge tone={c.state === DataCleanupState.FAILED ? 'destructive' : 'info'} pulse={c.state === DataCleanupState.RUNNING}>
+              {c.state === DataCleanupState.FAILED ? 'Deletion failed' : 'Deleting'}
+            </StatusBadge>
+          )}
+        </CardTitle>
+        <CardDescription>
+          Replicas on the DR host that this plan no longer replicates. They keep their snapshots and use space until they're deleted. Add a
+          guest back before deleting its replica and replication continues where it left off.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {following && (
+          <>
+            {c.state === DataCleanupState.FAILED && <ErrorAlert message={c.error} />}
+            <CleanupSteps cleanup={c} />
+            <CleanupActions cleanup={c} onChanged={() => void reload()} cancelLabel="Give up" />
+          </>
+        )}
+        {replicas.length > 0 && !following && (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-8" />
+                  <TableHead>Replica</TableHead>
+                  <TableHead>Guest</TableHead>
+                  <TableHead>Why</TableHead>
+                  <TableHead className="text-right">Size</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {replicas.map((r) => (
+                  <TableRow key={r.dataset}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        aria-label={`Delete ${r.dataset}`}
+                        checked={selected.has(r.dataset)}
+                        onChange={(e) => toggle(r.dataset, e.target.checked)}
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono text-xs break-all whitespace-normal">{r.dataset}</TableCell>
+                    <TableCell className="font-mono text-xs">{r.vmid}</TableCell>
+                    <TableCell className="text-xs">{leftoverReasons[r.reason]}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{formatBytes(r.usedBytes)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div className="flex items-center gap-3">
+              <Button variant="outline" disabled={selected.size === 0} onClick={() => setOpen(true)}>
+                Delete…
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {selected.size} of {replicas.length} selected · about {formatBytes(total)} on the DR host
+              </span>
+            </div>
+          </>
+        )}
+      </CardContent>
+      {open && (
+        <LeftoverDeletionDialog
+          plan={plan}
+          datasets={[...selected]}
+          onClose={() => setOpen(false)}
+          onStarted={() => {
+            setOpen(false)
+            setChosen(undefined)
+            setRunning(true)
+            void reload()
+          }}
+        />
+      )}
+    </Card>
+  )
+}
+
+function LeftoverDeletionDialog({
+  plan,
+  datasets,
+  onClose,
+  onStarted,
+}: {
+  plan: Plan
+  datasets: string[]
+  onClose: () => void
+  onStarted: () => void
+}) {
+  const name = plan.spec?.name ?? ''
+  const [preview, setPreview] = useState<DataCleanupPreview>()
+  const [error, setError] = useState<string>()
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const key = datasets.join('\n')
+  useEffect(() => {
+    let active = true
+    void planClient.previewLeftoverDeletion({ planId: plan.id, datasets: key.split('\n') }).then(
+      (r) => active && setPreview(r.preview),
+      (e) => active && setError(errorMessage(e)),
+    )
+    return () => {
+      active = false
+    }
+  }, [plan.id, key])
+
+  async function start() {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await planClient.startLeftoverDeletion({ planId: plan.id, datasets, confirmName: typed.trim(), previewFingerprint: preview?.fingerprint ?? '' })
+      onStarted()
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+      // What would be removed may have changed: show it again.
+      void planClient.previewLeftoverDeletion({ planId: plan.id, datasets }).then((r) => setPreview(r.preview))
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Delete data no longer replicated</DialogTitle>
+          <DialogDescription>
+            Destroys the chosen replicas on the DR host. On the primary, deletes the plan's snapshots on their disks, if the disks still exist
+            and no plan replicates them. The disks themselves are never touched. The plan keeps replicating its other guests. This can't be
+            undone.
+          </DialogDescription>
+        </DialogHeader>
+        {!preview && !error && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Checking both hosts…
+          </div>
+        )}
+        {preview && <CleanupPreview preview={preview} />}
+        {preview && preview.problems.length === 0 && (
+          <div className="grid gap-2">
+            <Label htmlFor="confirm-leftovers">
+              Type <span className="font-mono">{name}</span> to confirm
+            </Label>
+            <Input id="confirm-leftovers" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </div>
+        )}
+        <ErrorAlert message={error} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={busy || !preview || preview.problems.length > 0 || typed.trim() !== name}
+            onClick={() => void start()}
+          >
+            Delete
           </Button>
         </DialogFooter>
       </DialogContent>

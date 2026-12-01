@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -176,6 +177,9 @@ type plan struct {
 	scan      *clientv1.DatasetScan
 	snapshots []string // names without "@", for snapshot targets
 	bookmarks []string // names without "#"
+	// release maps snapshots (with "@") to the holds of the target's own
+	// release jobs on them, released before removing it.
+	release map[string][]string
 }
 
 // ownHold reports whether a hold belongs to one of the jobs, whose holds
@@ -277,7 +281,7 @@ func (r *Runner) SetAside(ctx context.Context, replica, newName string) ([]strin
 
 func (r *Runner) planTarget(ctx context.Context, h *host, t *clientv1.DataTarget, jobs []string) (*plan, error) {
 	s := &clientv1.DatasetScan{Dataset: t.Dataset}
-	p := &plan{scan: s}
+	p := &plan{scan: s, release: map[string][]string{}}
 	if !datasetPattern.MatchString(t.Dataset) {
 		s.Problems = append(s.Problems, "not a valid dataset name")
 		return p, nil
@@ -310,7 +314,8 @@ func (r *Runner) planTarget(ctx context.Context, h *host, t *clientv1.DataTarget
 	for _, line := range lines(out) {
 		name, cl, _ := strings.Cut(line, "\t")
 		if ds, bm, ok := strings.Cut(name, "#"); ok {
-			if t.Destroy || (ds == t.Dataset && strings.HasPrefix(bm, t.Prefix)) {
+			// zrepl's cursor bookmarks end in "_J_<job>", like its holds.
+			if t.Destroy || (ds == t.Dataset && (strings.HasPrefix(bm, t.Prefix) || ownHold(bm, t.ReleaseJobs))) {
 				p.bookmarks = append(p.bookmarks, bm)
 			}
 			continue
@@ -328,9 +333,15 @@ func (r *Runner) planTarget(ctx context.Context, h *host, t *clientv1.DataTarget
 	for _, name := range snaps {
 		var foreign []string
 		for _, tag := range held[name] {
-			if !ownHold(tag, jobs) {
+			switch {
+			case ownHold(tag, t.ReleaseJobs):
+				p.release[name] = append(p.release[name], tag)
+			case !ownHold(tag, jobs):
 				foreign = append(foreign, tag)
 			}
+		}
+		if len(p.release[name]) > 0 {
+			s.HeldByJobs++
 		}
 		switch {
 		case len(foreign) > 0 && t.Destroy:
@@ -420,6 +431,18 @@ func (r *Runner) Clean(ctx context.Context, targets []*clientv1.DataTarget, jobs
 		p := plans[i]
 		if !p.scan.Exists {
 			continue
+		}
+		released := 0
+		for _, snap := range slices.Sorted(maps.Keys(p.release)) {
+			for _, tag := range p.release[snap] {
+				if _, err := r.Run(ctx, "zfs", "release", tag, snap); err != nil {
+					return events, err
+				}
+				released++
+			}
+		}
+		if released > 0 {
+			events = append(events, fmt.Sprintf("released %d hold(s) of zrepl job(s) %s on %s", released, strings.Join(t.ReleaseJobs, ", "), t.Dataset))
 		}
 		if t.Destroy {
 			if _, err := r.Run(ctx, "zfs", "destroy", "-r", t.Dataset); err != nil {

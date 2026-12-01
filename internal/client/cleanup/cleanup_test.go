@@ -24,7 +24,8 @@ func (f *fake) run(_ context.Context, name string, args ...string) ([]byte, erro
 	if out, ok := f.out[cmd]; ok {
 		return []byte(out), nil
 	}
-	if strings.HasPrefix(cmd, "zfs destroy") || strings.HasPrefix(cmd, "zrepl ") || strings.HasPrefix(cmd, "zfs holds") {
+	if strings.HasPrefix(cmd, "zfs destroy") || strings.HasPrefix(cmd, "zrepl ") || strings.HasPrefix(cmd, "zfs holds") ||
+		strings.HasPrefix(cmd, "zfs release") {
 		return nil, nil
 	}
 	return nil, errors.New("unexpected command: " + cmd)
@@ -279,5 +280,70 @@ func TestSetAside(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Per-target release jobs release their holds and cursors on that dataset
+// alone, without zrepl's release-all, which would release the job's holds
+// on every dataset it still replicates.
+func TestCleanReleasesPerDataset(t *testing.T) {
+	const (
+		replica = "tank/ezdr/pve1/rpool/data/vm-101-disk-0"
+		other   = "tank/ezdr/pve1/rpool/data/vm-102-disk-0"
+		disk    = "rpool/data/vm-101-disk-0"
+		pull    = "ezdr_abc_local-zfs_pull"
+		source  = "ezdr_abc_local-zfs"
+	)
+	r, f := testRunner(t)
+	f.out["zfs list -Hp -t filesystem,volume -o name,used,origin,mountpoint"] = replica + "\t4096\t-\t-\n" + other + "\t1\t-\t-\n" + disk + "\t1\t-\t-\n"
+	f.out["zfs list -Hp -t snapshot,bookmark -o name,clones -r "+replica] = replica + "@ezdr_1\t-\n" + replica + "@ezdr_2\t-\n"
+	f.out["zfs holds -H "+replica+"@ezdr_1 "+replica+"@ezdr_2"] = replica + "@ezdr_2\tzrepl_last_received_J_" + pull + "\tTue\n"
+	f.out["zfs list -Hp -t snapshot,bookmark -o name,clones -r "+other] = other + "@ezdr_1\t-\n"
+	f.out["zfs holds -H "+other+"@ezdr_1"] = other + "@ezdr_1\tzrepl_last_received_J_ezdr_xyz_local-zfs_pull\tTue\n"
+	f.out["zfs list -Hp -t snapshot,bookmark -o name,clones -d 1 "+disk] = disk + "@ezdr_1\t-\n" + disk + "@daily\t-\n" +
+		disk + "#zrepl_CURSOR_G_00ab_J_" + source + "\t-\n" + disk + "#zrepl_CURSOR_G_00cd_J_ezdr_xyz_local-zfs\t-\n"
+	f.out["zfs holds -H "+disk+"@ezdr_1"] = disk + "@ezdr_1\tzrepl_STEP_J_" + source + "\tTue\n"
+	f.out["zfs destroy -nvp "+disk+"@ezdr_1"] = "reclaim\t512\n"
+
+	targets := []*clientv1.DataTarget{
+		{Dataset: replica, Destroy: true, ReleaseJobs: []string{pull}},
+		{Dataset: disk, Prefix: "ezdr_", ReleaseJobs: []string{source}},
+	}
+	res, err := r.Scan(context.Background(), targets, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := res.Datasets[0]; len(d.Problems) != 0 || d.HeldByJobs != 1 {
+		t.Errorf("replica scan = %v", d)
+	}
+	if d := res.Datasets[1]; len(d.Problems) != 0 || d.Snapshots != 1 || d.Bookmarks != 1 || d.HeldByJobs != 1 {
+		t.Errorf("disk scan = %v", d)
+	}
+
+	// Another job's hold still blocks a replica.
+	foreign, err := r.Scan(context.Background(), []*clientv1.DataTarget{{Dataset: other, Destroy: true, ReleaseJobs: []string{pull}}}, nil)
+	if err != nil || len(foreign.Datasets[0].Problems) != 1 || !strings.Contains(foreign.Datasets[0].Problems[0], "ezdr_xyz") {
+		t.Fatalf("foreign hold scan = %v, %v", foreign, err)
+	}
+
+	f.calls = nil
+	if _, err := r.Clean(context.Background(), targets, nil); err != nil {
+		t.Fatal(err)
+	}
+	var changes []string
+	for _, c := range f.calls {
+		if (strings.HasPrefix(c, "zfs destroy") && !strings.HasPrefix(c, "zfs destroy -n")) || strings.HasPrefix(c, "zfs release") || strings.HasPrefix(c, "zrepl") {
+			changes = append(changes, c)
+		}
+	}
+	want := []string{
+		"zfs release zrepl_last_received_J_" + pull + " " + replica + "@ezdr_2",
+		"zfs destroy -r " + replica,
+		"zfs release zrepl_STEP_J_" + source + " " + disk + "@ezdr_1",
+		"zfs destroy " + disk + "@ezdr_1",
+		"zfs destroy " + disk + "#zrepl_CURSOR_G_00ab_J_" + source,
+	}
+	if strings.Join(changes, "\n") != strings.Join(want, "\n") {
+		t.Errorf("changes:\n%s\nwant:\n%s", strings.Join(changes, "\n"), strings.Join(want, "\n"))
 	}
 }

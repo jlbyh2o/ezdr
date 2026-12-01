@@ -632,6 +632,9 @@ func (s *Sim) answer(ctx context.Context, hostID string, a *clientv1.Action) {
 			if t.Destroy {
 				sc.ReclaimBytes <<= 4
 			}
+			if len(t.ReleaseJobs) > 0 {
+				sc.HeldByJobs = 1
+			}
 			ack.DataScan.Datasets = append(ack.DataScan.Datasets, sc)
 		}
 	case *clientv1.Action_DataCleanup:
@@ -641,6 +644,9 @@ func (s *Sim) answer(ctx context.Context, hostID string, a *clientv1.Action) {
 			ack.Output = append(ack.Output, "released the holds and cursors of zrepl job "+j)
 		}
 		for _, t := range k.DataCleanup.Targets {
+			if len(t.ReleaseJobs) > 0 {
+				ack.Output = append(ack.Output, "released the holds of zrepl job(s) "+strings.Join(t.ReleaseJobs, ", ")+" on "+t.Dataset)
+			}
 			if t.Destroy {
 				destroyed = append(destroyed, t.Dataset)
 				ack.Output = append(ack.Output, "destroyed "+t.Dataset)

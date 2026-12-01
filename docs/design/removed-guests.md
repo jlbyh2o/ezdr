@@ -135,7 +135,11 @@ has no zrepl holds at all and no other plan uses its receive dataset.
 Anything else is listed as "not this plan's; remove by hand".
 
 Ownership by hold, rather than by a stored list of former guests, also
-finds data left before this feature, and survives a portal restore.
+finds data left before this feature, and survives a portal restore. A
+receive dataset counts as shared when any other plan with the same DR host
+maps to it, whether or not that plan's primary has reported an inventory.
+A plan that was never activated has no leftovers: nothing under its
+receive datasets is its own.
 
 ### 5.2 Display
 
@@ -159,7 +163,7 @@ which replicas to delete (all selected by default).
 | Host | Removed | Kept |
 | --- | --- | --- |
 | DR host | The selected replicas with their snapshots, after releasing this plan's holds on them; placeholder parents left empty | Everything else under the receive datasets |
-| Primary | For each selected replica whose source disk still exists **and no plan replicates**: snapshots with the plan's prefix, this plan's zrepl cursor bookmarks and step holds on that disk | The disk itself; disks a plan replicates (all plans share the `ezdr_` prefix by default, so deleting by prefix would break their replication) |
+| Primary | For each selected replica whose source disk still exists, **no plan replicates, and no zrepl job covers**: snapshots with the plan's prefix, this plan's zrepl cursor bookmarks and step holds on that disk | The disk itself; disks a plan replicates (all plans share the `ezdr_` prefix by default, so deleting by prefix would break their replication); disks a zrepl job on the primary covers, EZDR's or not (an adopted plan's prefix may be a hand-written job's) |
 
 Safety checks are those of [Cleanup](cleanup.md) section 2.2: clones, use
 by a storage or guest, foreign holds, and another plan's claim. They are
@@ -172,8 +176,9 @@ checked in the preview and again on each host before deleting. In addition:
 - Deleting is refused while the plan is failing over, failed over, failing
   back, or has a takeover running. A running test holds clones, which the
   clone check already refuses.
-- The DR host must be online. The primary only needs to be online if a
-  primary target exists. If it's offline, its part is skipped and reported.
+- Each host with something to delete must be online when the preview
+  loads and when its step runs. A step on an offline host fails, and can
+  be retried once the host is back.
 - Confirmation: type the plan's name.
 
 It runs as a runner with persisted, repeatable steps, as for deleting a

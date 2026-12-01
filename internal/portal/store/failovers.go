@@ -183,6 +183,7 @@ func (s *Store) UpdateFailback(ctx context.Context, f FailoverRow) error {
 const (
 	CleanupPlan     = "plan_deletions"
 	CleanupTakeover = "takeover_cleanups"
+	CleanupLeftover = "leftover_cleanups"
 )
 
 // LatestCleanup returns a plan's newest cleanup of a kind, or ErrNotFound.

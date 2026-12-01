@@ -298,6 +298,14 @@ service PlanService {
   rpc PreviewTakeoverCleanup(PreviewTakeoverCleanupRequest) returns (PreviewTakeoverCleanupResponse);
   // StartTakeoverCleanup cleans up after a completed takeover's old jobs.
   rpc StartTakeoverCleanup(StartTakeoverCleanupRequest) returns (StartTakeoverCleanupResponse);
+  // ListLeftoverReplicas lists the plan's replicas it no longer replicates.
+  // See docs/design/removed-guests.md, section 5.
+  rpc ListLeftoverReplicas(ListLeftoverReplicasRequest) returns (ListLeftoverReplicasResponse);
+  // PreviewLeftoverDeletion asks both hosts what deleting the chosen
+  // leftover replicas (and their disks' snapshots) would remove.
+  rpc PreviewLeftoverDeletion(PreviewLeftoverDeletionRequest) returns (PreviewLeftoverDeletionResponse);
+  // StartLeftoverDeletion deletes what a reviewed preview listed.
+  rpc StartLeftoverDeletion(StartLeftoverDeletionRequest) returns (StartLeftoverDeletionResponse);
   // GetDataCleanup returns the plan's latest cleanup of the given kind.
   rpc GetDataCleanup(GetDataCleanupRequest) returns (GetDataCleanupResponse);
   // RetryDataCleanup runs a failed cleanup's failed step again.
@@ -1420,6 +1428,9 @@ enum DataCleanupKind {
   DATA_CLEANUP_KIND_PLAN = 1;
   // What a takeover's old zrepl jobs left behind.
   DATA_CLEANUP_KIND_TAKEOVER = 2;
+  // Replicas the plan no longer replicates, and their disks' snapshots.
+  // See docs/design/removed-guests.md, section 5.
+  DATA_CLEANUP_KIND_LEFTOVERS = 3;
 }
 
 enum DataCleanupState {
@@ -1470,6 +1481,10 @@ message DatasetCleanup {
   uint32 bookmarks = 7;
   repeated string skipped = 8;
   repeated string problems = 9;
+  // zrepl jobs whose holds and cursors on this dataset alone are released.
+  repeated string release_jobs = 10;
+  // Snapshots held by those jobs.
+  uint32 held_by_jobs = 11;
 }
 
 // DataCleanup is a cleanup run: it removes exactly what its preview
@@ -1503,6 +1518,63 @@ message PreviewTakeoverCleanupRequest {
 
 message PreviewTakeoverCleanupResponse {
   DataCleanupPreview preview = 1;
+}
+
+// LeftoverReplica is a replica on the DR host that the plan no longer
+// replicates.
+message LeftoverReplica {
+  // The replica on the DR host.
+  string dataset = 1;
+  uint32 vmid = 2;
+  // Why it's no longer replicated.
+  LeftoverReason reason = 3;
+  // Its size on the DR host, snapshots included.
+  uint64 used_bytes = 4;
+  // The disk it was made from, on the primary.
+  string source_dataset = 5;
+}
+
+enum LeftoverReason {
+  LEFTOVER_REASON_UNSPECIFIED = 0;
+  // The guest was removed from the plan.
+  LEFTOVER_REASON_REMOVED_FROM_PLAN = 1;
+  // The guest is in the plan but not on the primary any more.
+  LEFTOVER_REASON_NOT_ON_PRIMARY = 2;
+  // The guest is replicated, but not this disk (removed or detached).
+  LEFTOVER_REASON_DISK_REMOVED = 3;
+  // Set aside after its disk was replaced on the primary.
+  LEFTOVER_REASON_SET_ASIDE = 4;
+}
+
+message ListLeftoverReplicasRequest {
+  string plan_id = 1;
+}
+
+message ListLeftoverReplicasResponse {
+  repeated LeftoverReplica replicas = 1;
+}
+
+message PreviewLeftoverDeletionRequest {
+  string plan_id = 1;
+  // Leftover replicas to delete (LeftoverReplica.dataset).
+  repeated string datasets = 2;
+}
+
+message PreviewLeftoverDeletionResponse {
+  DataCleanupPreview preview = 1;
+}
+
+message StartLeftoverDeletionRequest {
+  string plan_id = 1;
+  repeated string datasets = 2;
+  // The fingerprint of the reviewed preview.
+  string preview_fingerprint = 3;
+  // The plan's name, typed to confirm.
+  string confirm_name = 4;
+}
+
+message StartLeftoverDeletionResponse {
+  DataCleanup cleanup = 1;
 }
 
 message StartTakeoverCleanupRequest {

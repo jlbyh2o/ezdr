@@ -33,6 +33,7 @@ import { type GetHostInventoryResponse, type Host, type Plan, PlanState, type Zr
 import { HostStatusPanel, PlanActions, StateBadge } from '@/pages/plan-actions'
 import { PlanDnsCard } from '@/pages/plan-dns'
 import { PlanHistoryCard } from '@/pages/plan-history'
+import { LeftoversCard } from '@/pages/data-cleanup'
 import { PlanStateCard, PlanStatusCard } from '@/pages/plan-status'
 import { TestFailoverCard } from '@/pages/test-failover'
 import { errorMessage, hostClient, planClient } from '@/lib/api'
@@ -467,6 +468,7 @@ export function PlanEditorPage() {
             <div id={sectionElementId('status')} className="grid scroll-mt-16 gap-4">
               <PlanStatusCard plan={plan} />
               <PlanStateCard plan={plan} drHostname={hostname(plan.spec?.drHostId ?? '')} />
+              <LeftoversCard plan={plan} />
               <PlanDnsCard plan={plan} />
             </div>
           )}
