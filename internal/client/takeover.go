@@ -158,6 +158,8 @@ func (a *applier) cleanupAction(ctx context.Context, act *clientv1.Action) {
 		ack.DataScan, err = a.cleanup.Scan(ctx, k.DataScan.Targets, k.DataScan.ReleaseJobs)
 	case *clientv1.Action_DataCleanup:
 		ack.Output, err = a.cleanup.Clean(ctx, k.DataCleanup.Targets, k.DataCleanup.ReleaseJobs)
+	case *clientv1.Action_ReplicaSetAside:
+		ack.Output, err = a.cleanup.SetAside(ctx, k.ReplicaSetAside.Replica, k.ReplicaSetAside.NewName)
 	}
 	ack.Succeeded = err == nil
 	if err != nil {

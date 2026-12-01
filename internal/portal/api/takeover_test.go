@@ -19,6 +19,7 @@ import (
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/portal/store"
+	"github.com/jlbyh2o/ezdr/internal/replication"
 )
 
 // fakeHost plays an enrolled host: it applies desired state, answers
@@ -54,7 +55,10 @@ type fakeHost struct {
 	// failDataCleanup fails that many data cleanups; scanProblem is
 	// reported for every dataset a data scan looks at.
 	failDataCleanup int
-	scanProblem     string
+	// conflict makes replication reports say the disk has no snapshot in
+	// common with its replica, until the replica is set aside.
+	conflict    bool
+	scanProblem string
 	// peer is the other host: a DR host's replication brings the peer's
 	// latest snapshot.
 	peer *fakeHost
@@ -264,6 +268,12 @@ func (f *fakeHost) answer(a *clientv1.Action) bool {
 			ack.Succeeded, ack.Message = false, "zfs destroy failed"
 		}
 		f.mu.Unlock()
+	case *clientv1.Action_ReplicaSetAside:
+		name = "aside " + k.ReplicaSetAside.Replica + " " + k.ReplicaSetAside.NewName
+		ack.Output = []string{"renamed " + k.ReplicaSetAside.Replica}
+		f.mu.Lock()
+		f.conflict = false
+		f.mu.Unlock()
 	default:
 		name = "other"
 	}
@@ -291,6 +301,9 @@ func (f *fakeHost) report(ctx context.Context, t *testing.T) {
 	for _, name := range f.pulls {
 		st.Jobs = append(st.Jobs, &clientv1.JobStatus{Name: name, Type: "pull", State: "done", AttemptStartedAt: timestamppb.Now(),
 			Datasets: []*clientv1.DatasetStatus{{Dataset: "rpool/subvol-101-disk-0", State: "done", FullSend: f.fullSend}}})
+		if f.conflict {
+			st.Jobs[len(st.Jobs)-1].Datasets[0].Error = "conflict: " + replication.NoCommonSnapshot
+		}
 	}
 	b, _ := proto.Marshal(st)
 	if err := f.d.Store.PutReplicationStatus(ctx, f.id, b); err != nil && ctx.Err() == nil {

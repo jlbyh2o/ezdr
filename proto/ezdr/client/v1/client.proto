@@ -68,7 +68,18 @@ message Action {
     FailbackCheckGuest failback_check_guest = 23;
     DataScan data_scan = 24;
     DataCleanup data_cleanup = 25;
+    ReplicaSetAside replica_set_aside = 26;
   }
+}
+
+// ReplicaSetAside (DR host) renames a replica whose disk was replaced on
+// the primary, so the next pull replicates the disk in full to the original
+// path. Refused if the replica has clones or a storage or guest uses it.
+// See docs/design/removed-guests.md, section 4.2.
+message ReplicaSetAside {
+  string replica = 1;
+  // The new name, under the same parent.
+  string new_name = 2;
 }
 
 // DataScan (either host) reports what DataCleanup would remove, changing

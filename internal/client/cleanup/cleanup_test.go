@@ -235,3 +235,49 @@ func TestCleanSnapshots(t *testing.T) {
 		t.Errorf("events = %q", events)
 	}
 }
+
+func TestSetAside(t *testing.T) {
+	const list = "zfs list -Hp -t filesystem,volume -o name,used,origin,mountpoint"
+	const replica, aside = "tank/dr/rpool/data/vm-101-disk-0", "tank/dr/rpool/data/vm-101-disk-0-replaced-20261201-120000"
+	ctx := context.Background()
+
+	r, f := testRunner(t)
+	f.out[list] = "tank/dr/rpool/data/vm-101-disk-0\t" + "1073741824\t-\t-\n"
+	f.out["zfs rename "+replica+" "+aside] = ""
+	out, err := r.SetAside(ctx, replica, aside)
+	if err != nil || len(out) != 1 || !strings.Contains(out[0], "renamed "+replica) {
+		t.Fatalf("SetAside = %q, %v", out, err)
+	}
+	if last := f.calls[len(f.calls)-1]; last != "zfs rename "+replica+" "+aside {
+		t.Errorf("last call = %s", last)
+	}
+
+	for name, tc := range map[string]struct {
+		listing, newName, want string
+	}{
+		"other parent": {"", "tank/elsewhere/x", "same parent"},
+		"same name":    {"", replica, "same parent"},
+		"missing":      {"tank/dr\t1\t-\t-\n", aside, "doesn't exist"},
+		"taken":        {replica + "\t1\t-\t-\n" + aside + "\t1\t-\t-\n", aside, "already exists"},
+		"clone": {replica + "\t1\t-\t-\ntank/ezdr-test/vm-10101-disk-0\t1\t" + replica + "@ezdr_1\t-\n", aside,
+			"is a clone of " + replica + "@ezdr_1"},
+		"guest uses it": {"rpool/data/vm-300-disk-0\t1\t-\t-\n", "rpool/data/vm-300-disk-0-replaced-1", "used by guest 300"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, f := testRunner(t)
+			f.out[list] = tc.listing
+			from := replica
+			if name == "guest uses it" {
+				from = "rpool/data/vm-300-disk-0"
+			}
+			if _, err := r.SetAside(ctx, from, tc.newName); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("err = %v, want %q", err, tc.want)
+			}
+			for _, c := range f.calls {
+				if strings.HasPrefix(c, "zfs rename") {
+					t.Errorf("renamed anyway: %s", c)
+				}
+			}
+		})
+	}
+}

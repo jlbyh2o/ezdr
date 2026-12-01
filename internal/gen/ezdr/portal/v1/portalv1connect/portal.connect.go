@@ -138,6 +138,9 @@ const (
 	PlanServiceDiscardPlanChangesProcedure = "/ezdr.portal.v1.PlanService/DiscardPlanChanges"
 	// PlanServicePausePlanProcedure is the fully-qualified name of the PlanService's PausePlan RPC.
 	PlanServicePausePlanProcedure = "/ezdr.portal.v1.PlanService/PausePlan"
+	// PlanServiceSetReplicaAsideProcedure is the fully-qualified name of the PlanService's
+	// SetReplicaAside RPC.
+	PlanServiceSetReplicaAsideProcedure = "/ezdr.portal.v1.PlanService/SetReplicaAside"
 	// PlanServiceResumePlanProcedure is the fully-qualified name of the PlanService's ResumePlan RPC.
 	PlanServiceResumePlanProcedure = "/ezdr.portal.v1.PlanService/ResumePlan"
 	// PlanServiceDeactivatePlanProcedure is the fully-qualified name of the PlanService's
@@ -908,6 +911,9 @@ type PlanServiceClient interface {
 	// DiscardPlanChanges reverts pending changes to the applied specification.
 	DiscardPlanChanges(context.Context, *connect.Request[v1.DiscardPlanChangesRequest]) (*connect.Response[v1.DiscardPlanChangesResponse], error)
 	PausePlan(context.Context, *connect.Request[v1.PausePlanRequest]) (*connect.Response[v1.PausePlanResponse], error)
+	// SetReplicaAside renames the replica of a disk replaced on the primary,
+	// so replication starts over. See docs/design/removed-guests.md, 4.2.
+	SetReplicaAside(context.Context, *connect.Request[v1.SetReplicaAsideRequest]) (*connect.Response[v1.SetReplicaAsideResponse], error)
 	ResumePlan(context.Context, *connect.Request[v1.ResumePlanRequest]) (*connect.Response[v1.ResumePlanResponse], error)
 	// DeactivatePlan removes the plan's jobs from its hosts and returns it to
 	// draft. Replicas and snapshots are kept.
@@ -1051,6 +1057,12 @@ func NewPlanServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(planServiceMethods.ByName("PausePlan")),
 			connect.WithClientOptions(opts...),
 		),
+		setReplicaAside: connect.NewClient[v1.SetReplicaAsideRequest, v1.SetReplicaAsideResponse](
+			httpClient,
+			baseURL+PlanServiceSetReplicaAsideProcedure,
+			connect.WithSchema(planServiceMethods.ByName("SetReplicaAside")),
+			connect.WithClientOptions(opts...),
+		),
 		resumePlan: connect.NewClient[v1.ResumePlanRequest, v1.ResumePlanResponse](
 			httpClient,
 			baseURL+PlanServiceResumePlanProcedure,
@@ -1128,6 +1140,7 @@ type planServiceClient struct {
 	applyPlanChanges        *connect.Client[v1.ApplyPlanChangesRequest, v1.ApplyPlanChangesResponse]
 	discardPlanChanges      *connect.Client[v1.DiscardPlanChangesRequest, v1.DiscardPlanChangesResponse]
 	pausePlan               *connect.Client[v1.PausePlanRequest, v1.PausePlanResponse]
+	setReplicaAside         *connect.Client[v1.SetReplicaAsideRequest, v1.SetReplicaAsideResponse]
 	resumePlan              *connect.Client[v1.ResumePlanRequest, v1.ResumePlanResponse]
 	deactivatePlan          *connect.Client[v1.DeactivatePlanRequest, v1.DeactivatePlanResponse]
 	getPlanStatus           *connect.Client[v1.GetPlanStatusRequest, v1.GetPlanStatusResponse]
@@ -1229,6 +1242,11 @@ func (c *planServiceClient) PausePlan(ctx context.Context, req *connect.Request[
 	return c.pausePlan.CallUnary(ctx, req)
 }
 
+// SetReplicaAside calls ezdr.portal.v1.PlanService.SetReplicaAside.
+func (c *planServiceClient) SetReplicaAside(ctx context.Context, req *connect.Request[v1.SetReplicaAsideRequest]) (*connect.Response[v1.SetReplicaAsideResponse], error) {
+	return c.setReplicaAside.CallUnary(ctx, req)
+}
+
 // ResumePlan calls ezdr.portal.v1.PlanService.ResumePlan.
 func (c *planServiceClient) ResumePlan(ctx context.Context, req *connect.Request[v1.ResumePlanRequest]) (*connect.Response[v1.ResumePlanResponse], error) {
 	return c.resumePlan.CallUnary(ctx, req)
@@ -1315,6 +1333,9 @@ type PlanServiceHandler interface {
 	// DiscardPlanChanges reverts pending changes to the applied specification.
 	DiscardPlanChanges(context.Context, *connect.Request[v1.DiscardPlanChangesRequest]) (*connect.Response[v1.DiscardPlanChangesResponse], error)
 	PausePlan(context.Context, *connect.Request[v1.PausePlanRequest]) (*connect.Response[v1.PausePlanResponse], error)
+	// SetReplicaAside renames the replica of a disk replaced on the primary,
+	// so replication starts over. See docs/design/removed-guests.md, 4.2.
+	SetReplicaAside(context.Context, *connect.Request[v1.SetReplicaAsideRequest]) (*connect.Response[v1.SetReplicaAsideResponse], error)
 	ResumePlan(context.Context, *connect.Request[v1.ResumePlanRequest]) (*connect.Response[v1.ResumePlanResponse], error)
 	// DeactivatePlan removes the plan's jobs from its hosts and returns it to
 	// draft. Replicas and snapshots are kept.
@@ -1454,6 +1475,12 @@ func NewPlanServiceHandler(svc PlanServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(planServiceMethods.ByName("PausePlan")),
 		connect.WithHandlerOptions(opts...),
 	)
+	planServiceSetReplicaAsideHandler := connect.NewUnaryHandler(
+		PlanServiceSetReplicaAsideProcedure,
+		svc.SetReplicaAside,
+		connect.WithSchema(planServiceMethods.ByName("SetReplicaAside")),
+		connect.WithHandlerOptions(opts...),
+	)
 	planServiceResumePlanHandler := connect.NewUnaryHandler(
 		PlanServiceResumePlanProcedure,
 		svc.ResumePlan,
@@ -1546,6 +1573,8 @@ func NewPlanServiceHandler(svc PlanServiceHandler, opts ...connect.HandlerOption
 			planServiceDiscardPlanChangesHandler.ServeHTTP(w, r)
 		case PlanServicePausePlanProcedure:
 			planServicePausePlanHandler.ServeHTTP(w, r)
+		case PlanServiceSetReplicaAsideProcedure:
+			planServiceSetReplicaAsideHandler.ServeHTTP(w, r)
 		case PlanServiceResumePlanProcedure:
 			planServiceResumePlanHandler.ServeHTTP(w, r)
 		case PlanServiceDeactivatePlanProcedure:
@@ -1643,6 +1672,10 @@ func (UnimplementedPlanServiceHandler) DiscardPlanChanges(context.Context, *conn
 
 func (UnimplementedPlanServiceHandler) PausePlan(context.Context, *connect.Request[v1.PausePlanRequest]) (*connect.Response[v1.PausePlanResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.PausePlan is not implemented"))
+}
+
+func (UnimplementedPlanServiceHandler) SetReplicaAside(context.Context, *connect.Request[v1.SetReplicaAsideRequest]) (*connect.Response[v1.SetReplicaAsideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ezdr.portal.v1.PlanService.SetReplicaAside is not implemented"))
 }
 
 func (UnimplementedPlanServiceHandler) ResumePlan(context.Context, *connect.Request[v1.ResumePlanRequest]) (*connect.Response[v1.ResumePlanResponse], error) {

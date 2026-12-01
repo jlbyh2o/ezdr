@@ -254,6 +254,12 @@ func TestMissingGuestAlert(t *testing.T) {
 	if got := missing(); len(got) != 1 || got[0] != "firing Protected guest missing in plan Main" {
 		t.Fatalf("missing alert = %v", got)
 	}
+	// A restarted portal keeps the alert firing, without a new grace period.
+	restarted := NewAlertEngine(d)
+	_ = restarted.Evaluate(ctx, start.Add(missingGrace+time.Minute))
+	if got := missing(); len(got) != 0 {
+		t.Fatalf("after a restart: %v", got)
+	}
 	setGuests(101)
 	_ = e.Evaluate(ctx, start.Add(missingGrace+time.Minute))
 	if got := missing(); len(got) != 1 || got[0] != "resolved Protected guest missing in plan Main" {

@@ -40,6 +40,16 @@ func RPOAlertThreshold(spec interface {
 	return 3 * time.Duration(spec.GetIntervalSeconds()) * time.Second
 }
 
+// NoCommonSnapshot is how zrepl reports a dataset whose replica shares no
+// snapshot with it (zrepl's ConflictNoCommonAncestor).
+const NoCommonSnapshot = "no common snapshot or suitable bookmark between sender and receiver"
+
+// replacedExplanation replaces zrepl's message for a replaced disk. See
+// docs/design/removed-guests.md, section 4.1.
+const replacedExplanation = "the disk on the primary has no snapshot in common with its replica, so it was recreated " +
+	"(a new guest with this VMID, a restore from backup, or a new disk). The replica still holds the old disk's data: " +
+	"set it aside to replicate the disk again"
+
 // Health computes an active plan's replication health from the DR host's
 // status. The RPO age is the age of the oldest dataset's newest replicated
 // snapshot, taken from ZFS on the DR host.
@@ -96,8 +106,11 @@ func Health(in HealthInput) (*portalv1.PlanHealth, []*portalv1.DatasetHealth, []
 				dh.LatestSnapshot, dh.LatestSnapshotAt = st.LatestSnapshot, st.LatestSnapshotAt
 				dh.State, dh.Error = st.State, st.Error
 				dh.BytesExpected, dh.BytesReplicated = st.BytesExpected, st.BytesReplicated
-				if st.Error != "" {
-					errs = append(errs, fmt.Sprintf("%s: %s", ds, st.Error))
+				if strings.Contains(st.Error, NoCommonSnapshot) {
+					dh.Replaced, dh.Error = true, replacedExplanation
+				}
+				if dh.Error != "" {
+					errs = append(errs, fmt.Sprintf("%s: %s", ds, dh.Error))
 				}
 			}
 			if dh.LatestSnapshotAt == nil {

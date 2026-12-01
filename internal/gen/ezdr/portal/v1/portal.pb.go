@@ -772,7 +772,7 @@ func (x OverviewTransfer_Direction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OverviewTransfer_Direction.Descriptor instead.
 func (OverviewTransfer_Direction) EnumDescriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{168, 0}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{170, 0}
 }
 
 type GetSetupStatusRequest struct {
@@ -6359,8 +6359,12 @@ type DatasetHealth struct {
 	Error            string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
 	BytesExpected    uint64                 `protobuf:"varint,7,opt,name=bytes_expected,json=bytesExpected,proto3" json:"bytes_expected,omitempty"`
 	BytesReplicated  uint64                 `protobuf:"varint,8,opt,name=bytes_replicated,json=bytesReplicated,proto3" json:"bytes_replicated,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The disk on the primary has no snapshot in common with its replica: it
+	// was recreated. error explains it. See docs/design/removed-guests.md,
+	// section 4.
+	Replaced      bool `protobuf:"varint,9,opt,name=replaced,proto3" json:"replaced,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DatasetHealth) Reset() {
@@ -6449,6 +6453,111 @@ func (x *DatasetHealth) GetBytesReplicated() uint64 {
 	return 0
 }
 
+func (x *DatasetHealth) GetReplaced() bool {
+	if x != nil {
+		return x.Replaced
+	}
+	return false
+}
+
+type SetReplicaAsideRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	PlanId string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	// The disk's dataset on the primary.
+	Dataset       string `protobuf:"bytes,2,opt,name=dataset,proto3" json:"dataset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetReplicaAsideRequest) Reset() {
+	*x = SetReplicaAsideRequest{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetReplicaAsideRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetReplicaAsideRequest) ProtoMessage() {}
+
+func (x *SetReplicaAsideRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetReplicaAsideRequest.ProtoReflect.Descriptor instead.
+func (*SetReplicaAsideRequest) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{99}
+}
+
+func (x *SetReplicaAsideRequest) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *SetReplicaAsideRequest) GetDataset() string {
+	if x != nil {
+		return x.Dataset
+	}
+	return ""
+}
+
+type SetReplicaAsideResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The replica's new name on the DR host.
+	NewName       string `protobuf:"bytes,1,opt,name=new_name,json=newName,proto3" json:"new_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetReplicaAsideResponse) Reset() {
+	*x = SetReplicaAsideResponse{}
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetReplicaAsideResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetReplicaAsideResponse) ProtoMessage() {}
+
+func (x *SetReplicaAsideResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetReplicaAsideResponse.ProtoReflect.Descriptor instead.
+func (*SetReplicaAsideResponse) Descriptor() ([]byte, []int) {
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *SetReplicaAsideResponse) GetNewName() string {
+	if x != nil {
+		return x.NewName
+	}
+	return ""
+}
+
 type GetPlanStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -6458,7 +6567,7 @@ type GetPlanStatusRequest struct {
 
 func (x *GetPlanStatusRequest) Reset() {
 	*x = GetPlanStatusRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[99]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6470,7 +6579,7 @@ func (x *GetPlanStatusRequest) String() string {
 func (*GetPlanStatusRequest) ProtoMessage() {}
 
 func (x *GetPlanStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[99]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6483,7 +6592,7 @@ func (x *GetPlanStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetPlanStatusRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{99}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *GetPlanStatusRequest) GetId() string {
@@ -6505,7 +6614,7 @@ type GetPlanStatusResponse struct {
 
 func (x *GetPlanStatusResponse) Reset() {
 	*x = GetPlanStatusResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[100]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6517,7 +6626,7 @@ func (x *GetPlanStatusResponse) String() string {
 func (*GetPlanStatusResponse) ProtoMessage() {}
 
 func (x *GetPlanStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[100]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6530,7 +6639,7 @@ func (x *GetPlanStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetPlanStatusResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{100}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *GetPlanStatusResponse) GetHealth() *PlanHealth {
@@ -6573,7 +6682,7 @@ type SmtpSettings struct {
 
 func (x *SmtpSettings) Reset() {
 	*x = SmtpSettings{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[101]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6585,7 +6694,7 @@ func (x *SmtpSettings) String() string {
 func (*SmtpSettings) ProtoMessage() {}
 
 func (x *SmtpSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[101]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6598,7 +6707,7 @@ func (x *SmtpSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SmtpSettings.ProtoReflect.Descriptor instead.
 func (*SmtpSettings) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{101}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *SmtpSettings) GetEnabled() bool {
@@ -6678,7 +6787,7 @@ type Webhook struct {
 
 func (x *Webhook) Reset() {
 	*x = Webhook{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[102]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6690,7 +6799,7 @@ func (x *Webhook) String() string {
 func (*Webhook) ProtoMessage() {}
 
 func (x *Webhook) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[102]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6703,7 +6812,7 @@ func (x *Webhook) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Webhook.ProtoReflect.Descriptor instead.
 func (*Webhook) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{102}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *Webhook) GetUrl() string {
@@ -6744,7 +6853,7 @@ type AlertSettings struct {
 
 func (x *AlertSettings) Reset() {
 	*x = AlertSettings{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[103]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6756,7 +6865,7 @@ func (x *AlertSettings) String() string {
 func (*AlertSettings) ProtoMessage() {}
 
 func (x *AlertSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[103]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6769,7 +6878,7 @@ func (x *AlertSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AlertSettings.ProtoReflect.Descriptor instead.
 func (*AlertSettings) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{103}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *AlertSettings) GetSmtp() *SmtpSettings {
@@ -6794,7 +6903,7 @@ type GetAlertSettingsRequest struct {
 
 func (x *GetAlertSettingsRequest) Reset() {
 	*x = GetAlertSettingsRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[104]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6806,7 +6915,7 @@ func (x *GetAlertSettingsRequest) String() string {
 func (*GetAlertSettingsRequest) ProtoMessage() {}
 
 func (x *GetAlertSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[104]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6819,7 +6928,7 @@ func (x *GetAlertSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAlertSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetAlertSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{104}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{106}
 }
 
 type GetAlertSettingsResponse struct {
@@ -6831,7 +6940,7 @@ type GetAlertSettingsResponse struct {
 
 func (x *GetAlertSettingsResponse) Reset() {
 	*x = GetAlertSettingsResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[105]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6843,7 +6952,7 @@ func (x *GetAlertSettingsResponse) String() string {
 func (*GetAlertSettingsResponse) ProtoMessage() {}
 
 func (x *GetAlertSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[105]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6856,7 +6965,7 @@ func (x *GetAlertSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAlertSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetAlertSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{105}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *GetAlertSettingsResponse) GetSettings() *AlertSettings {
@@ -6875,7 +6984,7 @@ type UpdateAlertSettingsRequest struct {
 
 func (x *UpdateAlertSettingsRequest) Reset() {
 	*x = UpdateAlertSettingsRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[106]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6887,7 +6996,7 @@ func (x *UpdateAlertSettingsRequest) String() string {
 func (*UpdateAlertSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateAlertSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[106]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6900,7 +7009,7 @@ func (x *UpdateAlertSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAlertSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAlertSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{106}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *UpdateAlertSettingsRequest) GetSettings() *AlertSettings {
@@ -6919,7 +7028,7 @@ type UpdateAlertSettingsResponse struct {
 
 func (x *UpdateAlertSettingsResponse) Reset() {
 	*x = UpdateAlertSettingsResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[107]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6931,7 +7040,7 @@ func (x *UpdateAlertSettingsResponse) String() string {
 func (*UpdateAlertSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateAlertSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[107]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6944,7 +7053,7 @@ func (x *UpdateAlertSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAlertSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAlertSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{107}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *UpdateAlertSettingsResponse) GetSettings() *AlertSettings {
@@ -6962,7 +7071,7 @@ type SendTestAlertRequest struct {
 
 func (x *SendTestAlertRequest) Reset() {
 	*x = SendTestAlertRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[108]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6974,7 +7083,7 @@ func (x *SendTestAlertRequest) String() string {
 func (*SendTestAlertRequest) ProtoMessage() {}
 
 func (x *SendTestAlertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[108]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6987,7 +7096,7 @@ func (x *SendTestAlertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTestAlertRequest.ProtoReflect.Descriptor instead.
 func (*SendTestAlertRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{108}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{110}
 }
 
 type SendTestAlertResponse struct {
@@ -7000,7 +7109,7 @@ type SendTestAlertResponse struct {
 
 func (x *SendTestAlertResponse) Reset() {
 	*x = SendTestAlertResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[109]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7012,7 +7121,7 @@ func (x *SendTestAlertResponse) String() string {
 func (*SendTestAlertResponse) ProtoMessage() {}
 
 func (x *SendTestAlertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[109]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7025,7 +7134,7 @@ func (x *SendTestAlertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTestAlertResponse.ProtoReflect.Descriptor instead.
 func (*SendTestAlertResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{109}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *SendTestAlertResponse) GetResults() []string {
@@ -7052,7 +7161,7 @@ type Alert struct {
 
 func (x *Alert) Reset() {
 	*x = Alert{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[110]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7064,7 +7173,7 @@ func (x *Alert) String() string {
 func (*Alert) ProtoMessage() {}
 
 func (x *Alert) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[110]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7077,7 +7186,7 @@ func (x *Alert) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Alert.ProtoReflect.Descriptor instead.
 func (*Alert) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{110}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *Alert) GetKey() string {
@@ -7145,7 +7254,7 @@ type ListAlertsRequest struct {
 
 func (x *ListAlertsRequest) Reset() {
 	*x = ListAlertsRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[111]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7157,7 +7266,7 @@ func (x *ListAlertsRequest) String() string {
 func (*ListAlertsRequest) ProtoMessage() {}
 
 func (x *ListAlertsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[111]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7170,7 +7279,7 @@ func (x *ListAlertsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAlertsRequest.ProtoReflect.Descriptor instead.
 func (*ListAlertsRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{111}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *ListAlertsRequest) GetLimit() uint32 {
@@ -7189,7 +7298,7 @@ type ListAlertsResponse struct {
 
 func (x *ListAlertsResponse) Reset() {
 	*x = ListAlertsResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[112]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7201,7 +7310,7 @@ func (x *ListAlertsResponse) String() string {
 func (*ListAlertsResponse) ProtoMessage() {}
 
 func (x *ListAlertsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[112]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7214,7 +7323,7 @@ func (x *ListAlertsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAlertsResponse.ProtoReflect.Descriptor instead.
 func (*ListAlertsResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{112}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *ListAlertsResponse) GetAlerts() []*Alert {
@@ -7235,7 +7344,7 @@ type HostChanges struct {
 
 func (x *HostChanges) Reset() {
 	*x = HostChanges{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[113]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7247,7 +7356,7 @@ func (x *HostChanges) String() string {
 func (*HostChanges) ProtoMessage() {}
 
 func (x *HostChanges) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[113]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7260,7 +7369,7 @@ func (x *HostChanges) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostChanges.ProtoReflect.Descriptor instead.
 func (*HostChanges) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{113}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *HostChanges) GetHostId() string {
@@ -7293,7 +7402,7 @@ type PreviewPlanChangesRequest struct {
 
 func (x *PreviewPlanChangesRequest) Reset() {
 	*x = PreviewPlanChangesRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[114]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7305,7 +7414,7 @@ func (x *PreviewPlanChangesRequest) String() string {
 func (*PreviewPlanChangesRequest) ProtoMessage() {}
 
 func (x *PreviewPlanChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[114]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7318,7 +7427,7 @@ func (x *PreviewPlanChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanChangesRequest.ProtoReflect.Descriptor instead.
 func (*PreviewPlanChangesRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{114}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *PreviewPlanChangesRequest) GetId() string {
@@ -7338,7 +7447,7 @@ type PreviewPlanChangesResponse struct {
 
 func (x *PreviewPlanChangesResponse) Reset() {
 	*x = PreviewPlanChangesResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[115]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7350,7 +7459,7 @@ func (x *PreviewPlanChangesResponse) String() string {
 func (*PreviewPlanChangesResponse) ProtoMessage() {}
 
 func (x *PreviewPlanChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[115]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7363,7 +7472,7 @@ func (x *PreviewPlanChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanChangesResponse.ProtoReflect.Descriptor instead.
 func (*PreviewPlanChangesResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{115}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *PreviewPlanChangesResponse) GetHosts() []*HostChanges {
@@ -7389,7 +7498,7 @@ type ActivatePlanRequest struct {
 
 func (x *ActivatePlanRequest) Reset() {
 	*x = ActivatePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[116]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7401,7 +7510,7 @@ func (x *ActivatePlanRequest) String() string {
 func (*ActivatePlanRequest) ProtoMessage() {}
 
 func (x *ActivatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[116]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7414,7 +7523,7 @@ func (x *ActivatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivatePlanRequest.ProtoReflect.Descriptor instead.
 func (*ActivatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{116}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *ActivatePlanRequest) GetId() string {
@@ -7433,7 +7542,7 @@ type ActivatePlanResponse struct {
 
 func (x *ActivatePlanResponse) Reset() {
 	*x = ActivatePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[117]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7445,7 +7554,7 @@ func (x *ActivatePlanResponse) String() string {
 func (*ActivatePlanResponse) ProtoMessage() {}
 
 func (x *ActivatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[117]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7458,7 +7567,7 @@ func (x *ActivatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivatePlanResponse.ProtoReflect.Descriptor instead.
 func (*ActivatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{117}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *ActivatePlanResponse) GetPlan() *Plan {
@@ -7477,7 +7586,7 @@ type ApplyPlanChangesRequest struct {
 
 func (x *ApplyPlanChangesRequest) Reset() {
 	*x = ApplyPlanChangesRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[118]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7489,7 +7598,7 @@ func (x *ApplyPlanChangesRequest) String() string {
 func (*ApplyPlanChangesRequest) ProtoMessage() {}
 
 func (x *ApplyPlanChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[118]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7502,7 +7611,7 @@ func (x *ApplyPlanChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyPlanChangesRequest.ProtoReflect.Descriptor instead.
 func (*ApplyPlanChangesRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{118}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *ApplyPlanChangesRequest) GetId() string {
@@ -7521,7 +7630,7 @@ type ApplyPlanChangesResponse struct {
 
 func (x *ApplyPlanChangesResponse) Reset() {
 	*x = ApplyPlanChangesResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[119]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7533,7 +7642,7 @@ func (x *ApplyPlanChangesResponse) String() string {
 func (*ApplyPlanChangesResponse) ProtoMessage() {}
 
 func (x *ApplyPlanChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[119]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7546,7 +7655,7 @@ func (x *ApplyPlanChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyPlanChangesResponse.ProtoReflect.Descriptor instead.
 func (*ApplyPlanChangesResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{119}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *ApplyPlanChangesResponse) GetPlan() *Plan {
@@ -7565,7 +7674,7 @@ type DiscardPlanChangesRequest struct {
 
 func (x *DiscardPlanChangesRequest) Reset() {
 	*x = DiscardPlanChangesRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[120]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7577,7 +7686,7 @@ func (x *DiscardPlanChangesRequest) String() string {
 func (*DiscardPlanChangesRequest) ProtoMessage() {}
 
 func (x *DiscardPlanChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[120]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7590,7 +7699,7 @@ func (x *DiscardPlanChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscardPlanChangesRequest.ProtoReflect.Descriptor instead.
 func (*DiscardPlanChangesRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{120}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *DiscardPlanChangesRequest) GetId() string {
@@ -7609,7 +7718,7 @@ type DiscardPlanChangesResponse struct {
 
 func (x *DiscardPlanChangesResponse) Reset() {
 	*x = DiscardPlanChangesResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[121]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7621,7 +7730,7 @@ func (x *DiscardPlanChangesResponse) String() string {
 func (*DiscardPlanChangesResponse) ProtoMessage() {}
 
 func (x *DiscardPlanChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[121]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7634,7 +7743,7 @@ func (x *DiscardPlanChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscardPlanChangesResponse.ProtoReflect.Descriptor instead.
 func (*DiscardPlanChangesResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{121}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *DiscardPlanChangesResponse) GetPlan() *Plan {
@@ -7653,7 +7762,7 @@ type PausePlanRequest struct {
 
 func (x *PausePlanRequest) Reset() {
 	*x = PausePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[122]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7665,7 +7774,7 @@ func (x *PausePlanRequest) String() string {
 func (*PausePlanRequest) ProtoMessage() {}
 
 func (x *PausePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[122]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7678,7 +7787,7 @@ func (x *PausePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PausePlanRequest.ProtoReflect.Descriptor instead.
 func (*PausePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{122}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *PausePlanRequest) GetId() string {
@@ -7697,7 +7806,7 @@ type PausePlanResponse struct {
 
 func (x *PausePlanResponse) Reset() {
 	*x = PausePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[123]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7709,7 +7818,7 @@ func (x *PausePlanResponse) String() string {
 func (*PausePlanResponse) ProtoMessage() {}
 
 func (x *PausePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[123]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7722,7 +7831,7 @@ func (x *PausePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PausePlanResponse.ProtoReflect.Descriptor instead.
 func (*PausePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{123}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *PausePlanResponse) GetPlan() *Plan {
@@ -7741,7 +7850,7 @@ type ResumePlanRequest struct {
 
 func (x *ResumePlanRequest) Reset() {
 	*x = ResumePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[124]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7753,7 +7862,7 @@ func (x *ResumePlanRequest) String() string {
 func (*ResumePlanRequest) ProtoMessage() {}
 
 func (x *ResumePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[124]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7766,7 +7875,7 @@ func (x *ResumePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumePlanRequest.ProtoReflect.Descriptor instead.
 func (*ResumePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{124}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *ResumePlanRequest) GetId() string {
@@ -7785,7 +7894,7 @@ type ResumePlanResponse struct {
 
 func (x *ResumePlanResponse) Reset() {
 	*x = ResumePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[125]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7797,7 +7906,7 @@ func (x *ResumePlanResponse) String() string {
 func (*ResumePlanResponse) ProtoMessage() {}
 
 func (x *ResumePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[125]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7810,7 +7919,7 @@ func (x *ResumePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumePlanResponse.ProtoReflect.Descriptor instead.
 func (*ResumePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{125}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *ResumePlanResponse) GetPlan() *Plan {
@@ -7829,7 +7938,7 @@ type DeactivatePlanRequest struct {
 
 func (x *DeactivatePlanRequest) Reset() {
 	*x = DeactivatePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[126]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7841,7 +7950,7 @@ func (x *DeactivatePlanRequest) String() string {
 func (*DeactivatePlanRequest) ProtoMessage() {}
 
 func (x *DeactivatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[126]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7854,7 +7963,7 @@ func (x *DeactivatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeactivatePlanRequest.ProtoReflect.Descriptor instead.
 func (*DeactivatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{126}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *DeactivatePlanRequest) GetId() string {
@@ -7873,7 +7982,7 @@ type DeactivatePlanResponse struct {
 
 func (x *DeactivatePlanResponse) Reset() {
 	*x = DeactivatePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[127]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7885,7 +7994,7 @@ func (x *DeactivatePlanResponse) String() string {
 func (*DeactivatePlanResponse) ProtoMessage() {}
 
 func (x *DeactivatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[127]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7898,7 +8007,7 @@ func (x *DeactivatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeactivatePlanResponse.ProtoReflect.Descriptor instead.
 func (*DeactivatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{127}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *DeactivatePlanResponse) GetPlan() *Plan {
@@ -7930,7 +8039,7 @@ type Plan struct {
 
 func (x *Plan) Reset() {
 	*x = Plan{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[128]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7942,7 +8051,7 @@ func (x *Plan) String() string {
 func (*Plan) ProtoMessage() {}
 
 func (x *Plan) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[128]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7955,7 +8064,7 @@ func (x *Plan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Plan.ProtoReflect.Descriptor instead.
 func (*Plan) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{128}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *Plan) GetId() string {
@@ -8044,7 +8153,7 @@ type HostApplyStatus struct {
 
 func (x *HostApplyStatus) Reset() {
 	*x = HostApplyStatus{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[129]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8056,7 +8165,7 @@ func (x *HostApplyStatus) String() string {
 func (*HostApplyStatus) ProtoMessage() {}
 
 func (x *HostApplyStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[129]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8069,7 +8178,7 @@ func (x *HostApplyStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostApplyStatus.ProtoReflect.Descriptor instead.
 func (*HostApplyStatus) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{129}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *HostApplyStatus) GetHostId() string {
@@ -8140,7 +8249,7 @@ type PlanSummary struct {
 
 func (x *PlanSummary) Reset() {
 	*x = PlanSummary{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[130]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8152,7 +8261,7 @@ func (x *PlanSummary) String() string {
 func (*PlanSummary) ProtoMessage() {}
 
 func (x *PlanSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[130]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8165,7 +8274,7 @@ func (x *PlanSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSummary.ProtoReflect.Descriptor instead.
 func (*PlanSummary) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{130}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *PlanSummary) GetId() string {
@@ -8253,7 +8362,7 @@ type ListPlansRequest struct {
 
 func (x *ListPlansRequest) Reset() {
 	*x = ListPlansRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[131]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8265,7 +8374,7 @@ func (x *ListPlansRequest) String() string {
 func (*ListPlansRequest) ProtoMessage() {}
 
 func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[131]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8278,7 +8387,7 @@ func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListPlansRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{131}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{133}
 }
 
 type ListPlansResponse struct {
@@ -8290,7 +8399,7 @@ type ListPlansResponse struct {
 
 func (x *ListPlansResponse) Reset() {
 	*x = ListPlansResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[132]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8302,7 +8411,7 @@ func (x *ListPlansResponse) String() string {
 func (*ListPlansResponse) ProtoMessage() {}
 
 func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[132]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8315,7 +8424,7 @@ func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansResponse.ProtoReflect.Descriptor instead.
 func (*ListPlansResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{132}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *ListPlansResponse) GetPlans() []*PlanSummary {
@@ -8334,7 +8443,7 @@ type GetPlanRequest struct {
 
 func (x *GetPlanRequest) Reset() {
 	*x = GetPlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[133]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8346,7 +8455,7 @@ func (x *GetPlanRequest) String() string {
 func (*GetPlanRequest) ProtoMessage() {}
 
 func (x *GetPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[133]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8359,7 +8468,7 @@ func (x *GetPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanRequest.ProtoReflect.Descriptor instead.
 func (*GetPlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{133}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *GetPlanRequest) GetId() string {
@@ -8379,7 +8488,7 @@ type GetPlanResponse struct {
 
 func (x *GetPlanResponse) Reset() {
 	*x = GetPlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[134]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8391,7 +8500,7 @@ func (x *GetPlanResponse) String() string {
 func (*GetPlanResponse) ProtoMessage() {}
 
 func (x *GetPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[134]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8404,7 +8513,7 @@ func (x *GetPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanResponse.ProtoReflect.Descriptor instead.
 func (*GetPlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{134}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *GetPlanResponse) GetPlan() *Plan {
@@ -8430,7 +8539,7 @@ type CreatePlanRequest struct {
 
 func (x *CreatePlanRequest) Reset() {
 	*x = CreatePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[135]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8442,7 +8551,7 @@ func (x *CreatePlanRequest) String() string {
 func (*CreatePlanRequest) ProtoMessage() {}
 
 func (x *CreatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[135]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8455,7 +8564,7 @@ func (x *CreatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanRequest.ProtoReflect.Descriptor instead.
 func (*CreatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{135}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *CreatePlanRequest) GetSpec() *v11.PlanSpec {
@@ -8475,7 +8584,7 @@ type CreatePlanResponse struct {
 
 func (x *CreatePlanResponse) Reset() {
 	*x = CreatePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[136]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8487,7 +8596,7 @@ func (x *CreatePlanResponse) String() string {
 func (*CreatePlanResponse) ProtoMessage() {}
 
 func (x *CreatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[136]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8500,7 +8609,7 @@ func (x *CreatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanResponse.ProtoReflect.Descriptor instead.
 func (*CreatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{136}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *CreatePlanResponse) GetPlan() *Plan {
@@ -8527,7 +8636,7 @@ type UpdatePlanRequest struct {
 
 func (x *UpdatePlanRequest) Reset() {
 	*x = UpdatePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[137]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8539,7 +8648,7 @@ func (x *UpdatePlanRequest) String() string {
 func (*UpdatePlanRequest) ProtoMessage() {}
 
 func (x *UpdatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[137]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8552,7 +8661,7 @@ func (x *UpdatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{137}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *UpdatePlanRequest) GetId() string {
@@ -8579,7 +8688,7 @@ type UpdatePlanResponse struct {
 
 func (x *UpdatePlanResponse) Reset() {
 	*x = UpdatePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[138]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8591,7 +8700,7 @@ func (x *UpdatePlanResponse) String() string {
 func (*UpdatePlanResponse) ProtoMessage() {}
 
 func (x *UpdatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[138]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8604,7 +8713,7 @@ func (x *UpdatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{138}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *UpdatePlanResponse) GetPlan() *Plan {
@@ -8637,7 +8746,7 @@ type DeletePlanRequest struct {
 
 func (x *DeletePlanRequest) Reset() {
 	*x = DeletePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[139]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8649,7 +8758,7 @@ func (x *DeletePlanRequest) String() string {
 func (*DeletePlanRequest) ProtoMessage() {}
 
 func (x *DeletePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[139]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8662,7 +8771,7 @@ func (x *DeletePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePlanRequest.ProtoReflect.Descriptor instead.
 func (*DeletePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{139}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *DeletePlanRequest) GetId() string {
@@ -8701,7 +8810,7 @@ type DeletePlanResponse struct {
 
 func (x *DeletePlanResponse) Reset() {
 	*x = DeletePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[140]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8713,7 +8822,7 @@ func (x *DeletePlanResponse) String() string {
 func (*DeletePlanResponse) ProtoMessage() {}
 
 func (x *DeletePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[140]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8726,7 +8835,7 @@ func (x *DeletePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePlanResponse.ProtoReflect.Descriptor instead.
 func (*DeletePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{140}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{142}
 }
 
 type ValidatePlanRequest struct {
@@ -8741,7 +8850,7 @@ type ValidatePlanRequest struct {
 
 func (x *ValidatePlanRequest) Reset() {
 	*x = ValidatePlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[141]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8753,7 +8862,7 @@ func (x *ValidatePlanRequest) String() string {
 func (*ValidatePlanRequest) ProtoMessage() {}
 
 func (x *ValidatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[141]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8766,7 +8875,7 @@ func (x *ValidatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePlanRequest.ProtoReflect.Descriptor instead.
 func (*ValidatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{141}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *ValidatePlanRequest) GetSpec() *v11.PlanSpec {
@@ -8792,7 +8901,7 @@ type ValidatePlanResponse struct {
 
 func (x *ValidatePlanResponse) Reset() {
 	*x = ValidatePlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[142]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8804,7 +8913,7 @@ func (x *ValidatePlanResponse) String() string {
 func (*ValidatePlanResponse) ProtoMessage() {}
 
 func (x *ValidatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[142]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8817,7 +8926,7 @@ func (x *ValidatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePlanResponse.ProtoReflect.Descriptor instead.
 func (*ValidatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{142}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ValidatePlanResponse) GetIssues() []*v11.Issue {
@@ -8836,7 +8945,7 @@ type SuggestPlanRequest struct {
 
 func (x *SuggestPlanRequest) Reset() {
 	*x = SuggestPlanRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[143]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8848,7 +8957,7 @@ func (x *SuggestPlanRequest) String() string {
 func (*SuggestPlanRequest) ProtoMessage() {}
 
 func (x *SuggestPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[143]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8861,7 +8970,7 @@ func (x *SuggestPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestPlanRequest.ProtoReflect.Descriptor instead.
 func (*SuggestPlanRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{143}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *SuggestPlanRequest) GetSpec() *v11.PlanSpec {
@@ -8880,7 +8989,7 @@ type SuggestPlanResponse struct {
 
 func (x *SuggestPlanResponse) Reset() {
 	*x = SuggestPlanResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[144]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8892,7 +9001,7 @@ func (x *SuggestPlanResponse) String() string {
 func (*SuggestPlanResponse) ProtoMessage() {}
 
 func (x *SuggestPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[144]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8905,7 +9014,7 @@ func (x *SuggestPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestPlanResponse.ProtoReflect.Descriptor instead.
 func (*SuggestPlanResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{144}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *SuggestPlanResponse) GetSpec() *v11.PlanSpec {
@@ -8925,7 +9034,7 @@ type ListZreplSetupsRequest struct {
 
 func (x *ListZreplSetupsRequest) Reset() {
 	*x = ListZreplSetupsRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[145]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8937,7 +9046,7 @@ func (x *ListZreplSetupsRequest) String() string {
 func (*ListZreplSetupsRequest) ProtoMessage() {}
 
 func (x *ListZreplSetupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[145]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8950,7 +9059,7 @@ func (x *ListZreplSetupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListZreplSetupsRequest.ProtoReflect.Descriptor instead.
 func (*ListZreplSetupsRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{145}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *ListZreplSetupsRequest) GetPrimaryHostId() string {
@@ -8976,7 +9085,7 @@ type ListZreplSetupsResponse struct {
 
 func (x *ListZreplSetupsResponse) Reset() {
 	*x = ListZreplSetupsResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[146]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8988,7 +9097,7 @@ func (x *ListZreplSetupsResponse) String() string {
 func (*ListZreplSetupsResponse) ProtoMessage() {}
 
 func (x *ListZreplSetupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[146]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9001,7 +9110,7 @@ func (x *ListZreplSetupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListZreplSetupsResponse.ProtoReflect.Descriptor instead.
 func (*ListZreplSetupsResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{146}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *ListZreplSetupsResponse) GetSetups() []*ZreplSetup {
@@ -9023,7 +9132,7 @@ type ZreplSetup struct {
 
 func (x *ZreplSetup) Reset() {
 	*x = ZreplSetup{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[147]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9035,7 +9144,7 @@ func (x *ZreplSetup) String() string {
 func (*ZreplSetup) ProtoMessage() {}
 
 func (x *ZreplSetup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[147]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9048,7 +9157,7 @@ func (x *ZreplSetup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplSetup.ProtoReflect.Descriptor instead.
 func (*ZreplSetup) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{147}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *ZreplSetup) GetSourceJob() *v1.ZreplJob {
@@ -9076,7 +9185,7 @@ type AdoptZreplSetupRequest struct {
 
 func (x *AdoptZreplSetupRequest) Reset() {
 	*x = AdoptZreplSetupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[148]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9088,7 +9197,7 @@ func (x *AdoptZreplSetupRequest) String() string {
 func (*AdoptZreplSetupRequest) ProtoMessage() {}
 
 func (x *AdoptZreplSetupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[148]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9101,7 +9210,7 @@ func (x *AdoptZreplSetupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdoptZreplSetupRequest.ProtoReflect.Descriptor instead.
 func (*AdoptZreplSetupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{148}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *AdoptZreplSetupRequest) GetSpec() *v11.PlanSpec {
@@ -9137,7 +9246,7 @@ type AdoptZreplSetupResponse struct {
 
 func (x *AdoptZreplSetupResponse) Reset() {
 	*x = AdoptZreplSetupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[149]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9149,7 +9258,7 @@ func (x *AdoptZreplSetupResponse) String() string {
 func (*AdoptZreplSetupResponse) ProtoMessage() {}
 
 func (x *AdoptZreplSetupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[149]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9162,7 +9271,7 @@ func (x *AdoptZreplSetupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdoptZreplSetupResponse.ProtoReflect.Descriptor instead.
 func (*AdoptZreplSetupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{149}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *AdoptZreplSetupResponse) GetSpec() *v11.PlanSpec {
@@ -9188,7 +9297,7 @@ type RunTakeoverPreflightRequest struct {
 
 func (x *RunTakeoverPreflightRequest) Reset() {
 	*x = RunTakeoverPreflightRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[150]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9200,7 +9309,7 @@ func (x *RunTakeoverPreflightRequest) String() string {
 func (*RunTakeoverPreflightRequest) ProtoMessage() {}
 
 func (x *RunTakeoverPreflightRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[150]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9213,7 +9322,7 @@ func (x *RunTakeoverPreflightRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTakeoverPreflightRequest.ProtoReflect.Descriptor instead.
 func (*RunTakeoverPreflightRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{150}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *RunTakeoverPreflightRequest) GetId() string {
@@ -9232,7 +9341,7 @@ type RunTakeoverPreflightResponse struct {
 
 func (x *RunTakeoverPreflightResponse) Reset() {
 	*x = RunTakeoverPreflightResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[151]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9244,7 +9353,7 @@ func (x *RunTakeoverPreflightResponse) String() string {
 func (*RunTakeoverPreflightResponse) ProtoMessage() {}
 
 func (x *RunTakeoverPreflightResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[151]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9257,7 +9366,7 @@ func (x *RunTakeoverPreflightResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTakeoverPreflightResponse.ProtoReflect.Descriptor instead.
 func (*RunTakeoverPreflightResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{151}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *RunTakeoverPreflightResponse) GetTakeover() *Takeover {
@@ -9276,7 +9385,7 @@ type StartTakeoverRequest struct {
 
 func (x *StartTakeoverRequest) Reset() {
 	*x = StartTakeoverRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[152]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9288,7 +9397,7 @@ func (x *StartTakeoverRequest) String() string {
 func (*StartTakeoverRequest) ProtoMessage() {}
 
 func (x *StartTakeoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[152]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9301,7 +9410,7 @@ func (x *StartTakeoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverRequest.ProtoReflect.Descriptor instead.
 func (*StartTakeoverRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{152}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *StartTakeoverRequest) GetId() string {
@@ -9320,7 +9429,7 @@ type StartTakeoverResponse struct {
 
 func (x *StartTakeoverResponse) Reset() {
 	*x = StartTakeoverResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[153]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9332,7 +9441,7 @@ func (x *StartTakeoverResponse) String() string {
 func (*StartTakeoverResponse) ProtoMessage() {}
 
 func (x *StartTakeoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[153]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9345,7 +9454,7 @@ func (x *StartTakeoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverResponse.ProtoReflect.Descriptor instead.
 func (*StartTakeoverResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{153}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *StartTakeoverResponse) GetTakeover() *Takeover {
@@ -9364,7 +9473,7 @@ type RetryTakeoverRollbackRequest struct {
 
 func (x *RetryTakeoverRollbackRequest) Reset() {
 	*x = RetryTakeoverRollbackRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[154]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9376,7 +9485,7 @@ func (x *RetryTakeoverRollbackRequest) String() string {
 func (*RetryTakeoverRollbackRequest) ProtoMessage() {}
 
 func (x *RetryTakeoverRollbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[154]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9389,7 +9498,7 @@ func (x *RetryTakeoverRollbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryTakeoverRollbackRequest.ProtoReflect.Descriptor instead.
 func (*RetryTakeoverRollbackRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{154}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *RetryTakeoverRollbackRequest) GetId() string {
@@ -9408,7 +9517,7 @@ type RetryTakeoverRollbackResponse struct {
 
 func (x *RetryTakeoverRollbackResponse) Reset() {
 	*x = RetryTakeoverRollbackResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[155]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9420,7 +9529,7 @@ func (x *RetryTakeoverRollbackResponse) String() string {
 func (*RetryTakeoverRollbackResponse) ProtoMessage() {}
 
 func (x *RetryTakeoverRollbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[155]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9433,7 +9542,7 @@ func (x *RetryTakeoverRollbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryTakeoverRollbackResponse.ProtoReflect.Descriptor instead.
 func (*RetryTakeoverRollbackResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{155}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *RetryTakeoverRollbackResponse) GetTakeover() *Takeover {
@@ -9452,7 +9561,7 @@ type GetTakeoverRequest struct {
 
 func (x *GetTakeoverRequest) Reset() {
 	*x = GetTakeoverRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[156]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9464,7 +9573,7 @@ func (x *GetTakeoverRequest) String() string {
 func (*GetTakeoverRequest) ProtoMessage() {}
 
 func (x *GetTakeoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[156]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9477,7 +9586,7 @@ func (x *GetTakeoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTakeoverRequest.ProtoReflect.Descriptor instead.
 func (*GetTakeoverRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{156}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *GetTakeoverRequest) GetId() string {
@@ -9497,7 +9606,7 @@ type GetTakeoverResponse struct {
 
 func (x *GetTakeoverResponse) Reset() {
 	*x = GetTakeoverResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[157]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9509,7 +9618,7 @@ func (x *GetTakeoverResponse) String() string {
 func (*GetTakeoverResponse) ProtoMessage() {}
 
 func (x *GetTakeoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[157]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9522,7 +9631,7 @@ func (x *GetTakeoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTakeoverResponse.ProtoReflect.Descriptor instead.
 func (*GetTakeoverResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{157}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *GetTakeoverResponse) GetTakeover() *Takeover {
@@ -9548,7 +9657,7 @@ type Takeover struct {
 
 func (x *Takeover) Reset() {
 	*x = Takeover{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[158]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9560,7 +9669,7 @@ func (x *Takeover) String() string {
 func (*Takeover) ProtoMessage() {}
 
 func (x *Takeover) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[158]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9573,7 +9682,7 @@ func (x *Takeover) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Takeover.ProtoReflect.Descriptor instead.
 func (*Takeover) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{158}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *Takeover) GetState() TakeoverState {
@@ -9645,7 +9754,7 @@ type TakeoverPreflight struct {
 
 func (x *TakeoverPreflight) Reset() {
 	*x = TakeoverPreflight{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[159]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9657,7 +9766,7 @@ func (x *TakeoverPreflight) String() string {
 func (*TakeoverPreflight) ProtoMessage() {}
 
 func (x *TakeoverPreflight) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[159]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9670,7 +9779,7 @@ func (x *TakeoverPreflight) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeoverPreflight.ProtoReflect.Descriptor instead.
 func (*TakeoverPreflight) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{159}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *TakeoverPreflight) GetCheckedAt() *timestamppb.Timestamp {
@@ -9772,7 +9881,7 @@ type TakeoverDataset struct {
 
 func (x *TakeoverDataset) Reset() {
 	*x = TakeoverDataset{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[160]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9784,7 +9893,7 @@ func (x *TakeoverDataset) String() string {
 func (*TakeoverDataset) ProtoMessage() {}
 
 func (x *TakeoverDataset) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[160]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9797,7 +9906,7 @@ func (x *TakeoverDataset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeoverDataset.ProtoReflect.Descriptor instead.
 func (*TakeoverDataset) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{160}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *TakeoverDataset) GetDataset() string {
@@ -9841,7 +9950,7 @@ type TakeoverStep struct {
 
 func (x *TakeoverStep) Reset() {
 	*x = TakeoverStep{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[161]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9853,7 +9962,7 @@ func (x *TakeoverStep) String() string {
 func (*TakeoverStep) ProtoMessage() {}
 
 func (x *TakeoverStep) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[161]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9866,7 +9975,7 @@ func (x *TakeoverStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeoverStep.ProtoReflect.Descriptor instead.
 func (*TakeoverStep) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{161}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *TakeoverStep) GetName() string {
@@ -9905,7 +10014,7 @@ type GetOverviewRequest struct {
 
 func (x *GetOverviewRequest) Reset() {
 	*x = GetOverviewRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[162]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9917,7 +10026,7 @@ func (x *GetOverviewRequest) String() string {
 func (*GetOverviewRequest) ProtoMessage() {}
 
 func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[162]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9930,7 +10039,7 @@ func (x *GetOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverviewRequest.ProtoReflect.Descriptor instead.
 func (*GetOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{162}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{164}
 }
 
 type GetOverviewResponse struct {
@@ -9946,7 +10055,7 @@ type GetOverviewResponse struct {
 
 func (x *GetOverviewResponse) Reset() {
 	*x = GetOverviewResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[163]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9958,7 +10067,7 @@ func (x *GetOverviewResponse) String() string {
 func (*GetOverviewResponse) ProtoMessage() {}
 
 func (x *GetOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[163]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9971,7 +10080,7 @@ func (x *GetOverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverviewResponse.ProtoReflect.Descriptor instead.
 func (*GetOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{163}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *GetOverviewResponse) GetHosts() []*OverviewHost {
@@ -10017,7 +10126,7 @@ type OverviewHost struct {
 
 func (x *OverviewHost) Reset() {
 	*x = OverviewHost{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[164]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10029,7 +10138,7 @@ func (x *OverviewHost) String() string {
 func (*OverviewHost) ProtoMessage() {}
 
 func (x *OverviewHost) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[164]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10042,7 +10151,7 @@ func (x *OverviewHost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewHost.ProtoReflect.Descriptor instead.
 func (*OverviewHost) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{164}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *OverviewHost) GetId() string {
@@ -10121,7 +10230,7 @@ type OverviewGuest struct {
 
 func (x *OverviewGuest) Reset() {
 	*x = OverviewGuest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[165]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10133,7 +10242,7 @@ func (x *OverviewGuest) String() string {
 func (*OverviewGuest) ProtoMessage() {}
 
 func (x *OverviewGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[165]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10146,7 +10255,7 @@ func (x *OverviewGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewGuest.ProtoReflect.Descriptor instead.
 func (*OverviewGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{165}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *OverviewGuest) GetVmid() uint32 {
@@ -10265,7 +10374,7 @@ type OverviewPlan struct {
 
 func (x *OverviewPlan) Reset() {
 	*x = OverviewPlan{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[166]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10277,7 +10386,7 @@ func (x *OverviewPlan) String() string {
 func (*OverviewPlan) ProtoMessage() {}
 
 func (x *OverviewPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[166]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10290,7 +10399,7 @@ func (x *OverviewPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewPlan.ProtoReflect.Descriptor instead.
 func (*OverviewPlan) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{166}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *OverviewPlan) GetId() string {
@@ -10401,7 +10510,7 @@ type OverviewGuestReplication struct {
 
 func (x *OverviewGuestReplication) Reset() {
 	*x = OverviewGuestReplication{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[167]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10413,7 +10522,7 @@ func (x *OverviewGuestReplication) String() string {
 func (*OverviewGuestReplication) ProtoMessage() {}
 
 func (x *OverviewGuestReplication) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[167]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10426,7 +10535,7 @@ func (x *OverviewGuestReplication) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewGuestReplication.ProtoReflect.Descriptor instead.
 func (*OverviewGuestReplication) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{167}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *OverviewGuestReplication) GetVmid() uint32 {
@@ -10505,7 +10614,7 @@ type OverviewTransfer struct {
 
 func (x *OverviewTransfer) Reset() {
 	*x = OverviewTransfer{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[168]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10517,7 +10626,7 @@ func (x *OverviewTransfer) String() string {
 func (*OverviewTransfer) ProtoMessage() {}
 
 func (x *OverviewTransfer) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[168]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10530,7 +10639,7 @@ func (x *OverviewTransfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewTransfer.ProtoReflect.Descriptor instead.
 func (*OverviewTransfer) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{168}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *OverviewTransfer) GetDirection() OverviewTransfer_Direction {
@@ -10581,7 +10690,7 @@ type OverviewOperation struct {
 
 func (x *OverviewOperation) Reset() {
 	*x = OverviewOperation{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[169]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10593,7 +10702,7 @@ func (x *OverviewOperation) String() string {
 func (*OverviewOperation) ProtoMessage() {}
 
 func (x *OverviewOperation) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[169]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10606,7 +10715,7 @@ func (x *OverviewOperation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewOperation.ProtoReflect.Descriptor instead.
 func (*OverviewOperation) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{169}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *OverviewOperation) GetKind() OperationKind {
@@ -10689,7 +10798,7 @@ type DataCleanupPreview struct {
 
 func (x *DataCleanupPreview) Reset() {
 	*x = DataCleanupPreview{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[170]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10701,7 +10810,7 @@ func (x *DataCleanupPreview) String() string {
 func (*DataCleanupPreview) ProtoMessage() {}
 
 func (x *DataCleanupPreview) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[170]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10714,7 +10823,7 @@ func (x *DataCleanupPreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataCleanupPreview.ProtoReflect.Descriptor instead.
 func (*DataCleanupPreview) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{170}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *DataCleanupPreview) GetCheckedAt() *timestamppb.Timestamp {
@@ -10765,7 +10874,7 @@ type HostDataCleanup struct {
 
 func (x *HostDataCleanup) Reset() {
 	*x = HostDataCleanup{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[171]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10777,7 +10886,7 @@ func (x *HostDataCleanup) String() string {
 func (*HostDataCleanup) ProtoMessage() {}
 
 func (x *HostDataCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[171]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10790,7 +10899,7 @@ func (x *HostDataCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostDataCleanup.ProtoReflect.Descriptor instead.
 func (*HostDataCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{171}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *HostDataCleanup) GetHostId() string {
@@ -10861,7 +10970,7 @@ type DatasetCleanup struct {
 
 func (x *DatasetCleanup) Reset() {
 	*x = DatasetCleanup{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[172]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10873,7 +10982,7 @@ func (x *DatasetCleanup) String() string {
 func (*DatasetCleanup) ProtoMessage() {}
 
 func (x *DatasetCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[172]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10886,7 +10995,7 @@ func (x *DatasetCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetCleanup.ProtoReflect.Descriptor instead.
 func (*DatasetCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{172}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *DatasetCleanup) GetDataset() string {
@@ -10974,7 +11083,7 @@ type DataCleanup struct {
 
 func (x *DataCleanup) Reset() {
 	*x = DataCleanup{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[173]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10986,7 +11095,7 @@ func (x *DataCleanup) String() string {
 func (*DataCleanup) ProtoMessage() {}
 
 func (x *DataCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[173]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10999,7 +11108,7 @@ func (x *DataCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataCleanup.ProtoReflect.Descriptor instead.
 func (*DataCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{173}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *DataCleanup) GetId() string {
@@ -11088,7 +11197,7 @@ type PreviewPlanDataDeletionRequest struct {
 
 func (x *PreviewPlanDataDeletionRequest) Reset() {
 	*x = PreviewPlanDataDeletionRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[174]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11100,7 +11209,7 @@ func (x *PreviewPlanDataDeletionRequest) String() string {
 func (*PreviewPlanDataDeletionRequest) ProtoMessage() {}
 
 func (x *PreviewPlanDataDeletionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[174]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11113,7 +11222,7 @@ func (x *PreviewPlanDataDeletionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanDataDeletionRequest.ProtoReflect.Descriptor instead.
 func (*PreviewPlanDataDeletionRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{174}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{176}
 }
 
 func (x *PreviewPlanDataDeletionRequest) GetPlanId() string {
@@ -11132,7 +11241,7 @@ type PreviewPlanDataDeletionResponse struct {
 
 func (x *PreviewPlanDataDeletionResponse) Reset() {
 	*x = PreviewPlanDataDeletionResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[175]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11144,7 +11253,7 @@ func (x *PreviewPlanDataDeletionResponse) String() string {
 func (*PreviewPlanDataDeletionResponse) ProtoMessage() {}
 
 func (x *PreviewPlanDataDeletionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[175]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11157,7 +11266,7 @@ func (x *PreviewPlanDataDeletionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanDataDeletionResponse.ProtoReflect.Descriptor instead.
 func (*PreviewPlanDataDeletionResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{175}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{177}
 }
 
 func (x *PreviewPlanDataDeletionResponse) GetPreview() *DataCleanupPreview {
@@ -11176,7 +11285,7 @@ type PreviewTakeoverCleanupRequest struct {
 
 func (x *PreviewTakeoverCleanupRequest) Reset() {
 	*x = PreviewTakeoverCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[176]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11188,7 +11297,7 @@ func (x *PreviewTakeoverCleanupRequest) String() string {
 func (*PreviewTakeoverCleanupRequest) ProtoMessage() {}
 
 func (x *PreviewTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[176]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11201,7 +11310,7 @@ func (x *PreviewTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewTakeoverCleanupRequest.ProtoReflect.Descriptor instead.
 func (*PreviewTakeoverCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{176}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *PreviewTakeoverCleanupRequest) GetPlanId() string {
@@ -11220,7 +11329,7 @@ type PreviewTakeoverCleanupResponse struct {
 
 func (x *PreviewTakeoverCleanupResponse) Reset() {
 	*x = PreviewTakeoverCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[177]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11232,7 +11341,7 @@ func (x *PreviewTakeoverCleanupResponse) String() string {
 func (*PreviewTakeoverCleanupResponse) ProtoMessage() {}
 
 func (x *PreviewTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[177]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11245,7 +11354,7 @@ func (x *PreviewTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewTakeoverCleanupResponse.ProtoReflect.Descriptor instead.
 func (*PreviewTakeoverCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{177}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{179}
 }
 
 func (x *PreviewTakeoverCleanupResponse) GetPreview() *DataCleanupPreview {
@@ -11266,7 +11375,7 @@ type StartTakeoverCleanupRequest struct {
 
 func (x *StartTakeoverCleanupRequest) Reset() {
 	*x = StartTakeoverCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[178]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11278,7 +11387,7 @@ func (x *StartTakeoverCleanupRequest) String() string {
 func (*StartTakeoverCleanupRequest) ProtoMessage() {}
 
 func (x *StartTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[178]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11291,7 +11400,7 @@ func (x *StartTakeoverCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverCleanupRequest.ProtoReflect.Descriptor instead.
 func (*StartTakeoverCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{178}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *StartTakeoverCleanupRequest) GetPlanId() string {
@@ -11317,7 +11426,7 @@ type StartTakeoverCleanupResponse struct {
 
 func (x *StartTakeoverCleanupResponse) Reset() {
 	*x = StartTakeoverCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[179]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11329,7 +11438,7 @@ func (x *StartTakeoverCleanupResponse) String() string {
 func (*StartTakeoverCleanupResponse) ProtoMessage() {}
 
 func (x *StartTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[179]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11342,7 +11451,7 @@ func (x *StartTakeoverCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTakeoverCleanupResponse.ProtoReflect.Descriptor instead.
 func (*StartTakeoverCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{179}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *StartTakeoverCleanupResponse) GetCleanup() *DataCleanup {
@@ -11362,7 +11471,7 @@ type GetDataCleanupRequest struct {
 
 func (x *GetDataCleanupRequest) Reset() {
 	*x = GetDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11374,7 +11483,7 @@ func (x *GetDataCleanupRequest) String() string {
 func (*GetDataCleanupRequest) ProtoMessage() {}
 
 func (x *GetDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[180]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11387,7 +11496,7 @@ func (x *GetDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*GetDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{180}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *GetDataCleanupRequest) GetPlanId() string {
@@ -11414,7 +11523,7 @@ type GetDataCleanupResponse struct {
 
 func (x *GetDataCleanupResponse) Reset() {
 	*x = GetDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11426,7 +11535,7 @@ func (x *GetDataCleanupResponse) String() string {
 func (*GetDataCleanupResponse) ProtoMessage() {}
 
 func (x *GetDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[181]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11439,7 +11548,7 @@ func (x *GetDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*GetDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{181}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *GetDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -11459,7 +11568,7 @@ type RetryDataCleanupRequest struct {
 
 func (x *RetryDataCleanupRequest) Reset() {
 	*x = RetryDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11471,7 +11580,7 @@ func (x *RetryDataCleanupRequest) String() string {
 func (*RetryDataCleanupRequest) ProtoMessage() {}
 
 func (x *RetryDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[182]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11484,7 +11593,7 @@ func (x *RetryDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*RetryDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{182}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *RetryDataCleanupRequest) GetPlanId() string {
@@ -11510,7 +11619,7 @@ type RetryDataCleanupResponse struct {
 
 func (x *RetryDataCleanupResponse) Reset() {
 	*x = RetryDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11522,7 +11631,7 @@ func (x *RetryDataCleanupResponse) String() string {
 func (*RetryDataCleanupResponse) ProtoMessage() {}
 
 func (x *RetryDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[183]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11535,7 +11644,7 @@ func (x *RetryDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*RetryDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{183}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{185}
 }
 
 func (x *RetryDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -11555,7 +11664,7 @@ type CancelDataCleanupRequest struct {
 
 func (x *CancelDataCleanupRequest) Reset() {
 	*x = CancelDataCleanupRequest{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11567,7 +11676,7 @@ func (x *CancelDataCleanupRequest) String() string {
 func (*CancelDataCleanupRequest) ProtoMessage() {}
 
 func (x *CancelDataCleanupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[184]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[186]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11580,7 +11689,7 @@ func (x *CancelDataCleanupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDataCleanupRequest.ProtoReflect.Descriptor instead.
 func (*CancelDataCleanupRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{184}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{186}
 }
 
 func (x *CancelDataCleanupRequest) GetPlanId() string {
@@ -11606,7 +11715,7 @@ type CancelDataCleanupResponse struct {
 
 func (x *CancelDataCleanupResponse) Reset() {
 	*x = CancelDataCleanupResponse{}
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11618,7 +11727,7 @@ func (x *CancelDataCleanupResponse) String() string {
 func (*CancelDataCleanupResponse) ProtoMessage() {}
 
 func (x *CancelDataCleanupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[185]
+	mi := &file_ezdr_portal_v1_portal_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11631,7 +11740,7 @@ func (x *CancelDataCleanupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDataCleanupResponse.ProtoReflect.Descriptor instead.
 func (*CancelDataCleanupResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{185}
+	return file_ezdr_portal_v1_portal_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *CancelDataCleanupResponse) GetCleanup() *DataCleanup {
@@ -12040,7 +12149,7 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12&\n" +
 	"\x0frpo_age_seconds\x18\x03 \x01(\x04R\rrpoAgeSeconds\x12*\n" +
 	"\x11rpo_alert_seconds\x18\x04 \x01(\x04R\x0frpoAlertSeconds\x12J\n" +
-	"\x13last_replication_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastReplicationAt\"\xbb\x02\n" +
+	"\x13last_replication_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastReplicationAt\"\xd7\x02\n" +
 	"\rDatasetHealth\x12\x18\n" +
 	"\adataset\x18\x01 \x01(\tR\adataset\x12'\n" +
 	"\x0flatest_snapshot\x18\x02 \x01(\tR\x0elatestSnapshot\x12H\n" +
@@ -12050,7 +12159,13 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\x05state\x18\x05 \x01(\tR\x05state\x12\x14\n" +
 	"\x05error\x18\x06 \x01(\tR\x05error\x12%\n" +
 	"\x0ebytes_expected\x18\a \x01(\x04R\rbytesExpected\x12)\n" +
-	"\x10bytes_replicated\x18\b \x01(\x04R\x0fbytesReplicated\"&\n" +
+	"\x10bytes_replicated\x18\b \x01(\x04R\x0fbytesReplicated\x12\x1a\n" +
+	"\breplaced\x18\t \x01(\bR\breplaced\"K\n" +
+	"\x16SetReplicaAsideRequest\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x18\n" +
+	"\adataset\x18\x02 \x01(\tR\adataset\"4\n" +
+	"\x17SetReplicaAsideResponse\x12\x19\n" +
+	"\bnew_name\x18\x01 \x01(\tR\anewName\"&\n" +
 	"\x14GetPlanStatusRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x9e\x01\n" +
 	"\x15GetPlanStatusResponse\x122\n" +
@@ -12530,7 +12645,7 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\x10RefreshInventory\x12'.ezdr.portal.v1.RefreshInventoryRequest\x1a(.ezdr.portal.v1.RefreshInventoryResponse\x12e\n" +
 	"\x10SetGuestExcluded\x12'.ezdr.portal.v1.SetGuestExcludedRequest\x1a(.ezdr.portal.v1.SetGuestExcludedResponse2r\n" +
 	"\fAuditService\x12b\n" +
-	"\x0fListAuditEvents\x12&.ezdr.portal.v1.ListAuditEventsRequest\x1a'.ezdr.portal.v1.ListAuditEventsResponse2\xe0\x14\n" +
+	"\x0fListAuditEvents\x12&.ezdr.portal.v1.ListAuditEventsRequest\x1a'.ezdr.portal.v1.ListAuditEventsResponse2\xc4\x15\n" +
 	"\vPlanService\x12P\n" +
 	"\tListPlans\x12 .ezdr.portal.v1.ListPlansRequest\x1a!.ezdr.portal.v1.ListPlansResponse\x12J\n" +
 	"\aGetPlan\x12\x1e.ezdr.portal.v1.GetPlanRequest\x1a\x1f.ezdr.portal.v1.GetPlanResponse\x12S\n" +
@@ -12552,7 +12667,8 @@ const file_ezdr_portal_v1_portal_proto_rawDesc = "" +
 	"\fActivatePlan\x12#.ezdr.portal.v1.ActivatePlanRequest\x1a$.ezdr.portal.v1.ActivatePlanResponse\x12e\n" +
 	"\x10ApplyPlanChanges\x12'.ezdr.portal.v1.ApplyPlanChangesRequest\x1a(.ezdr.portal.v1.ApplyPlanChangesResponse\x12k\n" +
 	"\x12DiscardPlanChanges\x12).ezdr.portal.v1.DiscardPlanChangesRequest\x1a*.ezdr.portal.v1.DiscardPlanChangesResponse\x12P\n" +
-	"\tPausePlan\x12 .ezdr.portal.v1.PausePlanRequest\x1a!.ezdr.portal.v1.PausePlanResponse\x12S\n" +
+	"\tPausePlan\x12 .ezdr.portal.v1.PausePlanRequest\x1a!.ezdr.portal.v1.PausePlanResponse\x12b\n" +
+	"\x0fSetReplicaAside\x12&.ezdr.portal.v1.SetReplicaAsideRequest\x1a'.ezdr.portal.v1.SetReplicaAsideResponse\x12S\n" +
 	"\n" +
 	"ResumePlan\x12!.ezdr.portal.v1.ResumePlanRequest\x1a\".ezdr.portal.v1.ResumePlanResponse\x12_\n" +
 	"\x0eDeactivatePlan\x12%.ezdr.portal.v1.DeactivatePlanRequest\x1a&.ezdr.portal.v1.DeactivatePlanResponse\x12\\\n" +
@@ -12615,7 +12731,7 @@ func file_ezdr_portal_v1_portal_proto_rawDescGZIP() []byte {
 }
 
 var file_ezdr_portal_v1_portal_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_ezdr_portal_v1_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 189)
+var file_ezdr_portal_v1_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 191)
 var file_ezdr_portal_v1_portal_proto_goTypes = []any{
 	(FailoverState)(0),                      // 0: ezdr.portal.v1.FailoverState
 	(FailbackState)(0),                      // 1: ezdr.portal.v1.FailbackState
@@ -12729,102 +12845,104 @@ var file_ezdr_portal_v1_portal_proto_goTypes = []any{
 	(*TestRunGuest)(nil),                    // 109: ezdr.portal.v1.TestRunGuest
 	(*PlanHealth)(nil),                      // 110: ezdr.portal.v1.PlanHealth
 	(*DatasetHealth)(nil),                   // 111: ezdr.portal.v1.DatasetHealth
-	(*GetPlanStatusRequest)(nil),            // 112: ezdr.portal.v1.GetPlanStatusRequest
-	(*GetPlanStatusResponse)(nil),           // 113: ezdr.portal.v1.GetPlanStatusResponse
-	(*SmtpSettings)(nil),                    // 114: ezdr.portal.v1.SmtpSettings
-	(*Webhook)(nil),                         // 115: ezdr.portal.v1.Webhook
-	(*AlertSettings)(nil),                   // 116: ezdr.portal.v1.AlertSettings
-	(*GetAlertSettingsRequest)(nil),         // 117: ezdr.portal.v1.GetAlertSettingsRequest
-	(*GetAlertSettingsResponse)(nil),        // 118: ezdr.portal.v1.GetAlertSettingsResponse
-	(*UpdateAlertSettingsRequest)(nil),      // 119: ezdr.portal.v1.UpdateAlertSettingsRequest
-	(*UpdateAlertSettingsResponse)(nil),     // 120: ezdr.portal.v1.UpdateAlertSettingsResponse
-	(*SendTestAlertRequest)(nil),            // 121: ezdr.portal.v1.SendTestAlertRequest
-	(*SendTestAlertResponse)(nil),           // 122: ezdr.portal.v1.SendTestAlertResponse
-	(*Alert)(nil),                           // 123: ezdr.portal.v1.Alert
-	(*ListAlertsRequest)(nil),               // 124: ezdr.portal.v1.ListAlertsRequest
-	(*ListAlertsResponse)(nil),              // 125: ezdr.portal.v1.ListAlertsResponse
-	(*HostChanges)(nil),                     // 126: ezdr.portal.v1.HostChanges
-	(*PreviewPlanChangesRequest)(nil),       // 127: ezdr.portal.v1.PreviewPlanChangesRequest
-	(*PreviewPlanChangesResponse)(nil),      // 128: ezdr.portal.v1.PreviewPlanChangesResponse
-	(*ActivatePlanRequest)(nil),             // 129: ezdr.portal.v1.ActivatePlanRequest
-	(*ActivatePlanResponse)(nil),            // 130: ezdr.portal.v1.ActivatePlanResponse
-	(*ApplyPlanChangesRequest)(nil),         // 131: ezdr.portal.v1.ApplyPlanChangesRequest
-	(*ApplyPlanChangesResponse)(nil),        // 132: ezdr.portal.v1.ApplyPlanChangesResponse
-	(*DiscardPlanChangesRequest)(nil),       // 133: ezdr.portal.v1.DiscardPlanChangesRequest
-	(*DiscardPlanChangesResponse)(nil),      // 134: ezdr.portal.v1.DiscardPlanChangesResponse
-	(*PausePlanRequest)(nil),                // 135: ezdr.portal.v1.PausePlanRequest
-	(*PausePlanResponse)(nil),               // 136: ezdr.portal.v1.PausePlanResponse
-	(*ResumePlanRequest)(nil),               // 137: ezdr.portal.v1.ResumePlanRequest
-	(*ResumePlanResponse)(nil),              // 138: ezdr.portal.v1.ResumePlanResponse
-	(*DeactivatePlanRequest)(nil),           // 139: ezdr.portal.v1.DeactivatePlanRequest
-	(*DeactivatePlanResponse)(nil),          // 140: ezdr.portal.v1.DeactivatePlanResponse
-	(*Plan)(nil),                            // 141: ezdr.portal.v1.Plan
-	(*HostApplyStatus)(nil),                 // 142: ezdr.portal.v1.HostApplyStatus
-	(*PlanSummary)(nil),                     // 143: ezdr.portal.v1.PlanSummary
-	(*ListPlansRequest)(nil),                // 144: ezdr.portal.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),               // 145: ezdr.portal.v1.ListPlansResponse
-	(*GetPlanRequest)(nil),                  // 146: ezdr.portal.v1.GetPlanRequest
-	(*GetPlanResponse)(nil),                 // 147: ezdr.portal.v1.GetPlanResponse
-	(*CreatePlanRequest)(nil),               // 148: ezdr.portal.v1.CreatePlanRequest
-	(*CreatePlanResponse)(nil),              // 149: ezdr.portal.v1.CreatePlanResponse
-	(*UpdatePlanRequest)(nil),               // 150: ezdr.portal.v1.UpdatePlanRequest
-	(*UpdatePlanResponse)(nil),              // 151: ezdr.portal.v1.UpdatePlanResponse
-	(*DeletePlanRequest)(nil),               // 152: ezdr.portal.v1.DeletePlanRequest
-	(*DeletePlanResponse)(nil),              // 153: ezdr.portal.v1.DeletePlanResponse
-	(*ValidatePlanRequest)(nil),             // 154: ezdr.portal.v1.ValidatePlanRequest
-	(*ValidatePlanResponse)(nil),            // 155: ezdr.portal.v1.ValidatePlanResponse
-	(*SuggestPlanRequest)(nil),              // 156: ezdr.portal.v1.SuggestPlanRequest
-	(*SuggestPlanResponse)(nil),             // 157: ezdr.portal.v1.SuggestPlanResponse
-	(*ListZreplSetupsRequest)(nil),          // 158: ezdr.portal.v1.ListZreplSetupsRequest
-	(*ListZreplSetupsResponse)(nil),         // 159: ezdr.portal.v1.ListZreplSetupsResponse
-	(*ZreplSetup)(nil),                      // 160: ezdr.portal.v1.ZreplSetup
-	(*AdoptZreplSetupRequest)(nil),          // 161: ezdr.portal.v1.AdoptZreplSetupRequest
-	(*AdoptZreplSetupResponse)(nil),         // 162: ezdr.portal.v1.AdoptZreplSetupResponse
-	(*RunTakeoverPreflightRequest)(nil),     // 163: ezdr.portal.v1.RunTakeoverPreflightRequest
-	(*RunTakeoverPreflightResponse)(nil),    // 164: ezdr.portal.v1.RunTakeoverPreflightResponse
-	(*StartTakeoverRequest)(nil),            // 165: ezdr.portal.v1.StartTakeoverRequest
-	(*StartTakeoverResponse)(nil),           // 166: ezdr.portal.v1.StartTakeoverResponse
-	(*RetryTakeoverRollbackRequest)(nil),    // 167: ezdr.portal.v1.RetryTakeoverRollbackRequest
-	(*RetryTakeoverRollbackResponse)(nil),   // 168: ezdr.portal.v1.RetryTakeoverRollbackResponse
-	(*GetTakeoverRequest)(nil),              // 169: ezdr.portal.v1.GetTakeoverRequest
-	(*GetTakeoverResponse)(nil),             // 170: ezdr.portal.v1.GetTakeoverResponse
-	(*Takeover)(nil),                        // 171: ezdr.portal.v1.Takeover
-	(*TakeoverPreflight)(nil),               // 172: ezdr.portal.v1.TakeoverPreflight
-	(*TakeoverDataset)(nil),                 // 173: ezdr.portal.v1.TakeoverDataset
-	(*TakeoverStep)(nil),                    // 174: ezdr.portal.v1.TakeoverStep
-	(*GetOverviewRequest)(nil),              // 175: ezdr.portal.v1.GetOverviewRequest
-	(*GetOverviewResponse)(nil),             // 176: ezdr.portal.v1.GetOverviewResponse
-	(*OverviewHost)(nil),                    // 177: ezdr.portal.v1.OverviewHost
-	(*OverviewGuest)(nil),                   // 178: ezdr.portal.v1.OverviewGuest
-	(*OverviewPlan)(nil),                    // 179: ezdr.portal.v1.OverviewPlan
-	(*OverviewGuestReplication)(nil),        // 180: ezdr.portal.v1.OverviewGuestReplication
-	(*OverviewTransfer)(nil),                // 181: ezdr.portal.v1.OverviewTransfer
-	(*OverviewOperation)(nil),               // 182: ezdr.portal.v1.OverviewOperation
-	(*DataCleanupPreview)(nil),              // 183: ezdr.portal.v1.DataCleanupPreview
-	(*HostDataCleanup)(nil),                 // 184: ezdr.portal.v1.HostDataCleanup
-	(*DatasetCleanup)(nil),                  // 185: ezdr.portal.v1.DatasetCleanup
-	(*DataCleanup)(nil),                     // 186: ezdr.portal.v1.DataCleanup
-	(*PreviewPlanDataDeletionRequest)(nil),  // 187: ezdr.portal.v1.PreviewPlanDataDeletionRequest
-	(*PreviewPlanDataDeletionResponse)(nil), // 188: ezdr.portal.v1.PreviewPlanDataDeletionResponse
-	(*PreviewTakeoverCleanupRequest)(nil),   // 189: ezdr.portal.v1.PreviewTakeoverCleanupRequest
-	(*PreviewTakeoverCleanupResponse)(nil),  // 190: ezdr.portal.v1.PreviewTakeoverCleanupResponse
-	(*StartTakeoverCleanupRequest)(nil),     // 191: ezdr.portal.v1.StartTakeoverCleanupRequest
-	(*StartTakeoverCleanupResponse)(nil),    // 192: ezdr.portal.v1.StartTakeoverCleanupResponse
-	(*GetDataCleanupRequest)(nil),           // 193: ezdr.portal.v1.GetDataCleanupRequest
-	(*GetDataCleanupResponse)(nil),          // 194: ezdr.portal.v1.GetDataCleanupResponse
-	(*RetryDataCleanupRequest)(nil),         // 195: ezdr.portal.v1.RetryDataCleanupRequest
-	(*RetryDataCleanupResponse)(nil),        // 196: ezdr.portal.v1.RetryDataCleanupResponse
-	(*CancelDataCleanupRequest)(nil),        // 197: ezdr.portal.v1.CancelDataCleanupRequest
-	(*CancelDataCleanupResponse)(nil),       // 198: ezdr.portal.v1.CancelDataCleanupResponse
-	nil,                                     // 199: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
-	nil,                                     // 200: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
-	nil,                                     // 201: ezdr.portal.v1.Failback.SyncedEntry
-	(*timestamppb.Timestamp)(nil),           // 202: google.protobuf.Timestamp
-	(*v1.Inventory)(nil),                    // 203: ezdr.inventory.v1.Inventory
-	(*v11.Issue)(nil),                       // 204: ezdr.plan.v1.Issue
-	(*v11.PlanSpec)(nil),                    // 205: ezdr.plan.v1.PlanSpec
-	(*v1.ZreplJob)(nil),                     // 206: ezdr.inventory.v1.ZreplJob
-	(v1.GuestType)(0),                       // 207: ezdr.inventory.v1.GuestType
+	(*SetReplicaAsideRequest)(nil),          // 112: ezdr.portal.v1.SetReplicaAsideRequest
+	(*SetReplicaAsideResponse)(nil),         // 113: ezdr.portal.v1.SetReplicaAsideResponse
+	(*GetPlanStatusRequest)(nil),            // 114: ezdr.portal.v1.GetPlanStatusRequest
+	(*GetPlanStatusResponse)(nil),           // 115: ezdr.portal.v1.GetPlanStatusResponse
+	(*SmtpSettings)(nil),                    // 116: ezdr.portal.v1.SmtpSettings
+	(*Webhook)(nil),                         // 117: ezdr.portal.v1.Webhook
+	(*AlertSettings)(nil),                   // 118: ezdr.portal.v1.AlertSettings
+	(*GetAlertSettingsRequest)(nil),         // 119: ezdr.portal.v1.GetAlertSettingsRequest
+	(*GetAlertSettingsResponse)(nil),        // 120: ezdr.portal.v1.GetAlertSettingsResponse
+	(*UpdateAlertSettingsRequest)(nil),      // 121: ezdr.portal.v1.UpdateAlertSettingsRequest
+	(*UpdateAlertSettingsResponse)(nil),     // 122: ezdr.portal.v1.UpdateAlertSettingsResponse
+	(*SendTestAlertRequest)(nil),            // 123: ezdr.portal.v1.SendTestAlertRequest
+	(*SendTestAlertResponse)(nil),           // 124: ezdr.portal.v1.SendTestAlertResponse
+	(*Alert)(nil),                           // 125: ezdr.portal.v1.Alert
+	(*ListAlertsRequest)(nil),               // 126: ezdr.portal.v1.ListAlertsRequest
+	(*ListAlertsResponse)(nil),              // 127: ezdr.portal.v1.ListAlertsResponse
+	(*HostChanges)(nil),                     // 128: ezdr.portal.v1.HostChanges
+	(*PreviewPlanChangesRequest)(nil),       // 129: ezdr.portal.v1.PreviewPlanChangesRequest
+	(*PreviewPlanChangesResponse)(nil),      // 130: ezdr.portal.v1.PreviewPlanChangesResponse
+	(*ActivatePlanRequest)(nil),             // 131: ezdr.portal.v1.ActivatePlanRequest
+	(*ActivatePlanResponse)(nil),            // 132: ezdr.portal.v1.ActivatePlanResponse
+	(*ApplyPlanChangesRequest)(nil),         // 133: ezdr.portal.v1.ApplyPlanChangesRequest
+	(*ApplyPlanChangesResponse)(nil),        // 134: ezdr.portal.v1.ApplyPlanChangesResponse
+	(*DiscardPlanChangesRequest)(nil),       // 135: ezdr.portal.v1.DiscardPlanChangesRequest
+	(*DiscardPlanChangesResponse)(nil),      // 136: ezdr.portal.v1.DiscardPlanChangesResponse
+	(*PausePlanRequest)(nil),                // 137: ezdr.portal.v1.PausePlanRequest
+	(*PausePlanResponse)(nil),               // 138: ezdr.portal.v1.PausePlanResponse
+	(*ResumePlanRequest)(nil),               // 139: ezdr.portal.v1.ResumePlanRequest
+	(*ResumePlanResponse)(nil),              // 140: ezdr.portal.v1.ResumePlanResponse
+	(*DeactivatePlanRequest)(nil),           // 141: ezdr.portal.v1.DeactivatePlanRequest
+	(*DeactivatePlanResponse)(nil),          // 142: ezdr.portal.v1.DeactivatePlanResponse
+	(*Plan)(nil),                            // 143: ezdr.portal.v1.Plan
+	(*HostApplyStatus)(nil),                 // 144: ezdr.portal.v1.HostApplyStatus
+	(*PlanSummary)(nil),                     // 145: ezdr.portal.v1.PlanSummary
+	(*ListPlansRequest)(nil),                // 146: ezdr.portal.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),               // 147: ezdr.portal.v1.ListPlansResponse
+	(*GetPlanRequest)(nil),                  // 148: ezdr.portal.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),                 // 149: ezdr.portal.v1.GetPlanResponse
+	(*CreatePlanRequest)(nil),               // 150: ezdr.portal.v1.CreatePlanRequest
+	(*CreatePlanResponse)(nil),              // 151: ezdr.portal.v1.CreatePlanResponse
+	(*UpdatePlanRequest)(nil),               // 152: ezdr.portal.v1.UpdatePlanRequest
+	(*UpdatePlanResponse)(nil),              // 153: ezdr.portal.v1.UpdatePlanResponse
+	(*DeletePlanRequest)(nil),               // 154: ezdr.portal.v1.DeletePlanRequest
+	(*DeletePlanResponse)(nil),              // 155: ezdr.portal.v1.DeletePlanResponse
+	(*ValidatePlanRequest)(nil),             // 156: ezdr.portal.v1.ValidatePlanRequest
+	(*ValidatePlanResponse)(nil),            // 157: ezdr.portal.v1.ValidatePlanResponse
+	(*SuggestPlanRequest)(nil),              // 158: ezdr.portal.v1.SuggestPlanRequest
+	(*SuggestPlanResponse)(nil),             // 159: ezdr.portal.v1.SuggestPlanResponse
+	(*ListZreplSetupsRequest)(nil),          // 160: ezdr.portal.v1.ListZreplSetupsRequest
+	(*ListZreplSetupsResponse)(nil),         // 161: ezdr.portal.v1.ListZreplSetupsResponse
+	(*ZreplSetup)(nil),                      // 162: ezdr.portal.v1.ZreplSetup
+	(*AdoptZreplSetupRequest)(nil),          // 163: ezdr.portal.v1.AdoptZreplSetupRequest
+	(*AdoptZreplSetupResponse)(nil),         // 164: ezdr.portal.v1.AdoptZreplSetupResponse
+	(*RunTakeoverPreflightRequest)(nil),     // 165: ezdr.portal.v1.RunTakeoverPreflightRequest
+	(*RunTakeoverPreflightResponse)(nil),    // 166: ezdr.portal.v1.RunTakeoverPreflightResponse
+	(*StartTakeoverRequest)(nil),            // 167: ezdr.portal.v1.StartTakeoverRequest
+	(*StartTakeoverResponse)(nil),           // 168: ezdr.portal.v1.StartTakeoverResponse
+	(*RetryTakeoverRollbackRequest)(nil),    // 169: ezdr.portal.v1.RetryTakeoverRollbackRequest
+	(*RetryTakeoverRollbackResponse)(nil),   // 170: ezdr.portal.v1.RetryTakeoverRollbackResponse
+	(*GetTakeoverRequest)(nil),              // 171: ezdr.portal.v1.GetTakeoverRequest
+	(*GetTakeoverResponse)(nil),             // 172: ezdr.portal.v1.GetTakeoverResponse
+	(*Takeover)(nil),                        // 173: ezdr.portal.v1.Takeover
+	(*TakeoverPreflight)(nil),               // 174: ezdr.portal.v1.TakeoverPreflight
+	(*TakeoverDataset)(nil),                 // 175: ezdr.portal.v1.TakeoverDataset
+	(*TakeoverStep)(nil),                    // 176: ezdr.portal.v1.TakeoverStep
+	(*GetOverviewRequest)(nil),              // 177: ezdr.portal.v1.GetOverviewRequest
+	(*GetOverviewResponse)(nil),             // 178: ezdr.portal.v1.GetOverviewResponse
+	(*OverviewHost)(nil),                    // 179: ezdr.portal.v1.OverviewHost
+	(*OverviewGuest)(nil),                   // 180: ezdr.portal.v1.OverviewGuest
+	(*OverviewPlan)(nil),                    // 181: ezdr.portal.v1.OverviewPlan
+	(*OverviewGuestReplication)(nil),        // 182: ezdr.portal.v1.OverviewGuestReplication
+	(*OverviewTransfer)(nil),                // 183: ezdr.portal.v1.OverviewTransfer
+	(*OverviewOperation)(nil),               // 184: ezdr.portal.v1.OverviewOperation
+	(*DataCleanupPreview)(nil),              // 185: ezdr.portal.v1.DataCleanupPreview
+	(*HostDataCleanup)(nil),                 // 186: ezdr.portal.v1.HostDataCleanup
+	(*DatasetCleanup)(nil),                  // 187: ezdr.portal.v1.DatasetCleanup
+	(*DataCleanup)(nil),                     // 188: ezdr.portal.v1.DataCleanup
+	(*PreviewPlanDataDeletionRequest)(nil),  // 189: ezdr.portal.v1.PreviewPlanDataDeletionRequest
+	(*PreviewPlanDataDeletionResponse)(nil), // 190: ezdr.portal.v1.PreviewPlanDataDeletionResponse
+	(*PreviewTakeoverCleanupRequest)(nil),   // 191: ezdr.portal.v1.PreviewTakeoverCleanupRequest
+	(*PreviewTakeoverCleanupResponse)(nil),  // 192: ezdr.portal.v1.PreviewTakeoverCleanupResponse
+	(*StartTakeoverCleanupRequest)(nil),     // 193: ezdr.portal.v1.StartTakeoverCleanupRequest
+	(*StartTakeoverCleanupResponse)(nil),    // 194: ezdr.portal.v1.StartTakeoverCleanupResponse
+	(*GetDataCleanupRequest)(nil),           // 195: ezdr.portal.v1.GetDataCleanupRequest
+	(*GetDataCleanupResponse)(nil),          // 196: ezdr.portal.v1.GetDataCleanupResponse
+	(*RetryDataCleanupRequest)(nil),         // 197: ezdr.portal.v1.RetryDataCleanupRequest
+	(*RetryDataCleanupResponse)(nil),        // 198: ezdr.portal.v1.RetryDataCleanupResponse
+	(*CancelDataCleanupRequest)(nil),        // 199: ezdr.portal.v1.CancelDataCleanupRequest
+	(*CancelDataCleanupResponse)(nil),       // 200: ezdr.portal.v1.CancelDataCleanupResponse
+	nil,                                     // 201: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
+	nil,                                     // 202: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
+	nil,                                     // 203: ezdr.portal.v1.Failback.SyncedEntry
+	(*timestamppb.Timestamp)(nil),           // 204: google.protobuf.Timestamp
+	(*v1.Inventory)(nil),                    // 205: ezdr.inventory.v1.Inventory
+	(*v11.Issue)(nil),                       // 206: ezdr.plan.v1.Issue
+	(*v11.PlanSpec)(nil),                    // 207: ezdr.plan.v1.PlanSpec
+	(*v1.ZreplJob)(nil),                     // 208: ezdr.inventory.v1.ZreplJob
+	(v1.GuestType)(0),                       // 209: ezdr.inventory.v1.GuestType
 }
 var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	19,  // 0: ezdr.portal.v1.LoginResponse.totp_setup:type_name -> ezdr.portal.v1.TotpSetup
@@ -12832,23 +12950,23 @@ var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	26,  // 2: ezdr.portal.v1.GetCurrentUserResponse.user:type_name -> ezdr.portal.v1.User
 	33,  // 3: ezdr.portal.v1.CreateTokenResponse.token:type_name -> ezdr.portal.v1.EnrollmentToken
 	33,  // 4: ezdr.portal.v1.ListTokensResponse.tokens:type_name -> ezdr.portal.v1.EnrollmentToken
-	202, // 5: ezdr.portal.v1.EnrollmentToken.created_at:type_name -> google.protobuf.Timestamp
-	202, // 6: ezdr.portal.v1.EnrollmentToken.expires_at:type_name -> google.protobuf.Timestamp
-	202, // 7: ezdr.portal.v1.EnrollmentToken.used_at:type_name -> google.protobuf.Timestamp
-	202, // 8: ezdr.portal.v1.EnrollmentToken.revoked_at:type_name -> google.protobuf.Timestamp
+	204, // 5: ezdr.portal.v1.EnrollmentToken.created_at:type_name -> google.protobuf.Timestamp
+	204, // 6: ezdr.portal.v1.EnrollmentToken.expires_at:type_name -> google.protobuf.Timestamp
+	204, // 7: ezdr.portal.v1.EnrollmentToken.used_at:type_name -> google.protobuf.Timestamp
+	204, // 8: ezdr.portal.v1.EnrollmentToken.revoked_at:type_name -> google.protobuf.Timestamp
 	46,  // 9: ezdr.portal.v1.GetHostInventoryResponse.host:type_name -> ezdr.portal.v1.Host
-	203, // 10: ezdr.portal.v1.GetHostInventoryResponse.inventory:type_name -> ezdr.inventory.v1.Inventory
-	202, // 11: ezdr.portal.v1.GetHostInventoryResponse.changed_at:type_name -> google.protobuf.Timestamp
-	202, // 12: ezdr.portal.v1.GetHostInventoryResponse.received_at:type_name -> google.protobuf.Timestamp
-	199, // 13: ezdr.portal.v1.GetHostInventoryResponse.guest_plans:type_name -> ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
-	200, // 14: ezdr.portal.v1.GetHostInventoryResponse.excluded_guests:type_name -> ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
-	202, // 15: ezdr.portal.v1.GuestExclusion.at:type_name -> google.protobuf.Timestamp
+	205, // 10: ezdr.portal.v1.GetHostInventoryResponse.inventory:type_name -> ezdr.inventory.v1.Inventory
+	204, // 11: ezdr.portal.v1.GetHostInventoryResponse.changed_at:type_name -> google.protobuf.Timestamp
+	204, // 12: ezdr.portal.v1.GetHostInventoryResponse.received_at:type_name -> google.protobuf.Timestamp
+	201, // 13: ezdr.portal.v1.GetHostInventoryResponse.guest_plans:type_name -> ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry
+	202, // 14: ezdr.portal.v1.GetHostInventoryResponse.excluded_guests:type_name -> ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry
+	204, // 15: ezdr.portal.v1.GuestExclusion.at:type_name -> google.protobuf.Timestamp
 	46,  // 16: ezdr.portal.v1.ListHostsResponse.hosts:type_name -> ezdr.portal.v1.Host
-	202, // 17: ezdr.portal.v1.Host.enrolled_at:type_name -> google.protobuf.Timestamp
-	202, // 18: ezdr.portal.v1.Host.last_seen_at:type_name -> google.protobuf.Timestamp
+	204, // 17: ezdr.portal.v1.Host.enrolled_at:type_name -> google.protobuf.Timestamp
+	204, // 18: ezdr.portal.v1.Host.last_seen_at:type_name -> google.protobuf.Timestamp
 	49,  // 19: ezdr.portal.v1.ListAuditEventsResponse.events:type_name -> ezdr.portal.v1.AuditEvent
-	202, // 20: ezdr.portal.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
-	202, // 21: ezdr.portal.v1.GetFailoverOptionsResponse.newest_snapshot_at:type_name -> google.protobuf.Timestamp
+	204, // 20: ezdr.portal.v1.AuditEvent.time:type_name -> google.protobuf.Timestamp
+	204, // 21: ezdr.portal.v1.GetFailoverOptionsResponse.newest_snapshot_at:type_name -> google.protobuf.Timestamp
 	94,  // 22: ezdr.portal.v1.GetFailoverOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
 	79,  // 23: ezdr.portal.v1.GetFailoverOptionsResponse.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
 	62,  // 24: ezdr.portal.v1.StartFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
@@ -12857,13 +12975,13 @@ var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	62,  // 27: ezdr.portal.v1.ConfirmFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
 	62,  // 28: ezdr.portal.v1.RetryFailoverResponse.failover:type_name -> ezdr.portal.v1.Failover
 	0,   // 29: ezdr.portal.v1.Failover.state:type_name -> ezdr.portal.v1.FailoverState
-	202, // 30: ezdr.portal.v1.Failover.started_at:type_name -> google.protobuf.Timestamp
-	202, // 31: ezdr.portal.v1.Failover.completed_at:type_name -> google.protobuf.Timestamp
-	174, // 32: ezdr.portal.v1.Failover.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	204, // 30: ezdr.portal.v1.Failover.started_at:type_name -> google.protobuf.Timestamp
+	204, // 31: ezdr.portal.v1.Failover.completed_at:type_name -> google.protobuf.Timestamp
+	176, // 32: ezdr.portal.v1.Failover.steps:type_name -> ezdr.portal.v1.TakeoverStep
 	109, // 33: ezdr.portal.v1.Failover.guests:type_name -> ezdr.portal.v1.TestRunGuest
 	79,  // 34: ezdr.portal.v1.Failover.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
 	65,  // 35: ezdr.portal.v1.RunFailbackPreflightResponse.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
-	202, // 36: ezdr.portal.v1.FailbackPreflight.checked_at:type_name -> google.protobuf.Timestamp
+	204, // 36: ezdr.portal.v1.FailbackPreflight.checked_at:type_name -> google.protobuf.Timestamp
 	66,  // 37: ezdr.portal.v1.FailbackPreflight.datasets:type_name -> ezdr.portal.v1.FailbackDataset
 	77,  // 38: ezdr.portal.v1.StartFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
 	77,  // 39: ezdr.portal.v1.ListFailbacksResponse.failbacks:type_name -> ezdr.portal.v1.Failback
@@ -12871,23 +12989,23 @@ var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	77,  // 41: ezdr.portal.v1.ConfirmFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
 	77,  // 42: ezdr.portal.v1.RetryFailbackResponse.failback:type_name -> ezdr.portal.v1.Failback
 	1,   // 43: ezdr.portal.v1.Failback.state:type_name -> ezdr.portal.v1.FailbackState
-	202, // 44: ezdr.portal.v1.Failback.started_at:type_name -> google.protobuf.Timestamp
-	202, // 45: ezdr.portal.v1.Failback.completed_at:type_name -> google.protobuf.Timestamp
+	204, // 44: ezdr.portal.v1.Failback.started_at:type_name -> google.protobuf.Timestamp
+	204, // 45: ezdr.portal.v1.Failback.completed_at:type_name -> google.protobuf.Timestamp
 	65,  // 46: ezdr.portal.v1.Failback.preflight:type_name -> ezdr.portal.v1.FailbackPreflight
-	174, // 47: ezdr.portal.v1.Failback.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	176, // 47: ezdr.portal.v1.Failback.steps:type_name -> ezdr.portal.v1.TakeoverStep
 	78,  // 48: ezdr.portal.v1.Failback.rounds:type_name -> ezdr.portal.v1.FailbackRound
-	201, // 49: ezdr.portal.v1.Failback.synced:type_name -> ezdr.portal.v1.Failback.SyncedEntry
+	203, // 49: ezdr.portal.v1.Failback.synced:type_name -> ezdr.portal.v1.Failback.SyncedEntry
 	109, // 50: ezdr.portal.v1.Failback.guests:type_name -> ezdr.portal.v1.TestRunGuest
 	79,  // 51: ezdr.portal.v1.Failback.dns_records:type_name -> ezdr.portal.v1.DnsRecordSwitch
-	202, // 52: ezdr.portal.v1.FailbackRound.completed_at:type_name -> google.protobuf.Timestamp
+	204, // 52: ezdr.portal.v1.FailbackRound.completed_at:type_name -> google.protobuf.Timestamp
 	90,  // 53: ezdr.portal.v1.GetPlanDnsStatusResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
 	90,  // 54: ezdr.portal.v1.CheckPlanDnsResponse.status:type_name -> ezdr.portal.v1.PlanDnsStatus
-	202, // 55: ezdr.portal.v1.PlanDnsStatus.checked_at:type_name -> google.protobuf.Timestamp
+	204, // 55: ezdr.portal.v1.PlanDnsStatus.checked_at:type_name -> google.protobuf.Timestamp
 	91,  // 56: ezdr.portal.v1.PlanDnsStatus.records:type_name -> ezdr.portal.v1.DnsRecordStatus
 	94,  // 57: ezdr.portal.v1.GetTestOptionsResponse.guests:type_name -> ezdr.portal.v1.TestGuestOption
 	95,  // 58: ezdr.portal.v1.GetTestOptionsResponse.points_in_time:type_name -> ezdr.portal.v1.TestPointInTime
-	202, // 59: ezdr.portal.v1.TestGuestOption.config_changed_at:type_name -> google.protobuf.Timestamp
-	202, // 60: ezdr.portal.v1.TestPointInTime.created_at:type_name -> google.protobuf.Timestamp
+	204, // 59: ezdr.portal.v1.TestGuestOption.config_changed_at:type_name -> google.protobuf.Timestamp
+	204, // 60: ezdr.portal.v1.TestPointInTime.created_at:type_name -> google.protobuf.Timestamp
 	108, // 61: ezdr.portal.v1.StartTestResponse.test:type_name -> ezdr.portal.v1.TestRun
 	108, // 62: ezdr.portal.v1.GetTestResponse.test:type_name -> ezdr.portal.v1.TestRun
 	108, // 63: ezdr.portal.v1.ListTestsResponse.tests:type_name -> ezdr.portal.v1.TestRun
@@ -12896,109 +13014,109 @@ var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	3,   // 66: ezdr.portal.v1.SetTestVerdictRequest.verdict:type_name -> ezdr.portal.v1.TestVerdict
 	108, // 67: ezdr.portal.v1.SetTestVerdictResponse.test:type_name -> ezdr.portal.v1.TestRun
 	2,   // 68: ezdr.portal.v1.TestRun.state:type_name -> ezdr.portal.v1.TestState
-	202, // 69: ezdr.portal.v1.TestRun.snapshot_at:type_name -> google.protobuf.Timestamp
-	202, // 70: ezdr.portal.v1.TestRun.started_at:type_name -> google.protobuf.Timestamp
-	202, // 71: ezdr.portal.v1.TestRun.deadline:type_name -> google.protobuf.Timestamp
-	202, // 72: ezdr.portal.v1.TestRun.ended_at:type_name -> google.protobuf.Timestamp
+	204, // 69: ezdr.portal.v1.TestRun.snapshot_at:type_name -> google.protobuf.Timestamp
+	204, // 70: ezdr.portal.v1.TestRun.started_at:type_name -> google.protobuf.Timestamp
+	204, // 71: ezdr.portal.v1.TestRun.deadline:type_name -> google.protobuf.Timestamp
+	204, // 72: ezdr.portal.v1.TestRun.ended_at:type_name -> google.protobuf.Timestamp
 	109, // 73: ezdr.portal.v1.TestRun.guests:type_name -> ezdr.portal.v1.TestRunGuest
-	174, // 74: ezdr.portal.v1.TestRun.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	176, // 74: ezdr.portal.v1.TestRun.steps:type_name -> ezdr.portal.v1.TakeoverStep
 	3,   // 75: ezdr.portal.v1.TestRun.verdict:type_name -> ezdr.portal.v1.TestVerdict
-	202, // 76: ezdr.portal.v1.TestRun.verdict_at:type_name -> google.protobuf.Timestamp
+	204, // 76: ezdr.portal.v1.TestRun.verdict_at:type_name -> google.protobuf.Timestamp
 	4,   // 77: ezdr.portal.v1.PlanHealth.state:type_name -> ezdr.portal.v1.HealthState
-	202, // 78: ezdr.portal.v1.PlanHealth.last_replication_at:type_name -> google.protobuf.Timestamp
-	202, // 79: ezdr.portal.v1.DatasetHealth.latest_snapshot_at:type_name -> google.protobuf.Timestamp
+	204, // 78: ezdr.portal.v1.PlanHealth.last_replication_at:type_name -> google.protobuf.Timestamp
+	204, // 79: ezdr.portal.v1.DatasetHealth.latest_snapshot_at:type_name -> google.protobuf.Timestamp
 	110, // 80: ezdr.portal.v1.GetPlanStatusResponse.health:type_name -> ezdr.portal.v1.PlanHealth
 	111, // 81: ezdr.portal.v1.GetPlanStatusResponse.datasets:type_name -> ezdr.portal.v1.DatasetHealth
 	5,   // 82: ezdr.portal.v1.SmtpSettings.security:type_name -> ezdr.portal.v1.SmtpSecurity
-	114, // 83: ezdr.portal.v1.AlertSettings.smtp:type_name -> ezdr.portal.v1.SmtpSettings
-	115, // 84: ezdr.portal.v1.AlertSettings.webhooks:type_name -> ezdr.portal.v1.Webhook
-	116, // 85: ezdr.portal.v1.GetAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
-	116, // 86: ezdr.portal.v1.UpdateAlertSettingsRequest.settings:type_name -> ezdr.portal.v1.AlertSettings
-	116, // 87: ezdr.portal.v1.UpdateAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
+	116, // 83: ezdr.portal.v1.AlertSettings.smtp:type_name -> ezdr.portal.v1.SmtpSettings
+	117, // 84: ezdr.portal.v1.AlertSettings.webhooks:type_name -> ezdr.portal.v1.Webhook
+	118, // 85: ezdr.portal.v1.GetAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
+	118, // 86: ezdr.portal.v1.UpdateAlertSettingsRequest.settings:type_name -> ezdr.portal.v1.AlertSettings
+	118, // 87: ezdr.portal.v1.UpdateAlertSettingsResponse.settings:type_name -> ezdr.portal.v1.AlertSettings
 	6,   // 88: ezdr.portal.v1.Alert.severity:type_name -> ezdr.portal.v1.AlertSeverity
-	202, // 89: ezdr.portal.v1.Alert.fired_at:type_name -> google.protobuf.Timestamp
-	202, // 90: ezdr.portal.v1.Alert.resolved_at:type_name -> google.protobuf.Timestamp
-	123, // 91: ezdr.portal.v1.ListAlertsResponse.alerts:type_name -> ezdr.portal.v1.Alert
-	126, // 92: ezdr.portal.v1.PreviewPlanChangesResponse.hosts:type_name -> ezdr.portal.v1.HostChanges
-	204, // 93: ezdr.portal.v1.PreviewPlanChangesResponse.issues:type_name -> ezdr.plan.v1.Issue
-	141, // 94: ezdr.portal.v1.ActivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	141, // 95: ezdr.portal.v1.ApplyPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
-	141, // 96: ezdr.portal.v1.DiscardPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
-	141, // 97: ezdr.portal.v1.PausePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	141, // 98: ezdr.portal.v1.ResumePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	141, // 99: ezdr.portal.v1.DeactivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	205, // 100: ezdr.portal.v1.Plan.spec:type_name -> ezdr.plan.v1.PlanSpec
-	202, // 101: ezdr.portal.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
-	202, // 102: ezdr.portal.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
+	204, // 89: ezdr.portal.v1.Alert.fired_at:type_name -> google.protobuf.Timestamp
+	204, // 90: ezdr.portal.v1.Alert.resolved_at:type_name -> google.protobuf.Timestamp
+	125, // 91: ezdr.portal.v1.ListAlertsResponse.alerts:type_name -> ezdr.portal.v1.Alert
+	128, // 92: ezdr.portal.v1.PreviewPlanChangesResponse.hosts:type_name -> ezdr.portal.v1.HostChanges
+	206, // 93: ezdr.portal.v1.PreviewPlanChangesResponse.issues:type_name -> ezdr.plan.v1.Issue
+	143, // 94: ezdr.portal.v1.ActivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	143, // 95: ezdr.portal.v1.ApplyPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
+	143, // 96: ezdr.portal.v1.DiscardPlanChangesResponse.plan:type_name -> ezdr.portal.v1.Plan
+	143, // 97: ezdr.portal.v1.PausePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	143, // 98: ezdr.portal.v1.ResumePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	143, // 99: ezdr.portal.v1.DeactivatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	207, // 100: ezdr.portal.v1.Plan.spec:type_name -> ezdr.plan.v1.PlanSpec
+	204, // 101: ezdr.portal.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
+	204, // 102: ezdr.portal.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
 	7,   // 103: ezdr.portal.v1.Plan.state:type_name -> ezdr.portal.v1.PlanState
-	205, // 104: ezdr.portal.v1.Plan.applied_spec:type_name -> ezdr.plan.v1.PlanSpec
-	202, // 105: ezdr.portal.v1.Plan.applied_at:type_name -> google.protobuf.Timestamp
-	142, // 106: ezdr.portal.v1.Plan.hosts:type_name -> ezdr.portal.v1.HostApplyStatus
+	207, // 104: ezdr.portal.v1.Plan.applied_spec:type_name -> ezdr.plan.v1.PlanSpec
+	204, // 105: ezdr.portal.v1.Plan.applied_at:type_name -> google.protobuf.Timestamp
+	144, // 106: ezdr.portal.v1.Plan.hosts:type_name -> ezdr.portal.v1.HostApplyStatus
 	7,   // 107: ezdr.portal.v1.PlanSummary.state:type_name -> ezdr.portal.v1.PlanState
 	110, // 108: ezdr.portal.v1.PlanSummary.health:type_name -> ezdr.portal.v1.PlanHealth
-	143, // 109: ezdr.portal.v1.ListPlansResponse.plans:type_name -> ezdr.portal.v1.PlanSummary
-	141, // 110: ezdr.portal.v1.GetPlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	204, // 111: ezdr.portal.v1.GetPlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	205, // 112: ezdr.portal.v1.CreatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	141, // 113: ezdr.portal.v1.CreatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	204, // 114: ezdr.portal.v1.CreatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	205, // 115: ezdr.portal.v1.UpdatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	141, // 116: ezdr.portal.v1.UpdatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
-	204, // 117: ezdr.portal.v1.UpdatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	205, // 118: ezdr.portal.v1.ValidatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	204, // 119: ezdr.portal.v1.ValidatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
-	205, // 120: ezdr.portal.v1.SuggestPlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	205, // 121: ezdr.portal.v1.SuggestPlanResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
-	160, // 122: ezdr.portal.v1.ListZreplSetupsResponse.setups:type_name -> ezdr.portal.v1.ZreplSetup
-	206, // 123: ezdr.portal.v1.ZreplSetup.source_job:type_name -> ezdr.inventory.v1.ZreplJob
-	206, // 124: ezdr.portal.v1.ZreplSetup.pull_job:type_name -> ezdr.inventory.v1.ZreplJob
-	205, // 125: ezdr.portal.v1.AdoptZreplSetupRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
-	205, // 126: ezdr.portal.v1.AdoptZreplSetupResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
-	171, // 127: ezdr.portal.v1.RunTakeoverPreflightResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	171, // 128: ezdr.portal.v1.StartTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	171, // 129: ezdr.portal.v1.RetryTakeoverRollbackResponse.takeover:type_name -> ezdr.portal.v1.Takeover
-	171, // 130: ezdr.portal.v1.GetTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	145, // 109: ezdr.portal.v1.ListPlansResponse.plans:type_name -> ezdr.portal.v1.PlanSummary
+	143, // 110: ezdr.portal.v1.GetPlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	206, // 111: ezdr.portal.v1.GetPlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	207, // 112: ezdr.portal.v1.CreatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	143, // 113: ezdr.portal.v1.CreatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	206, // 114: ezdr.portal.v1.CreatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	207, // 115: ezdr.portal.v1.UpdatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	143, // 116: ezdr.portal.v1.UpdatePlanResponse.plan:type_name -> ezdr.portal.v1.Plan
+	206, // 117: ezdr.portal.v1.UpdatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	207, // 118: ezdr.portal.v1.ValidatePlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	206, // 119: ezdr.portal.v1.ValidatePlanResponse.issues:type_name -> ezdr.plan.v1.Issue
+	207, // 120: ezdr.portal.v1.SuggestPlanRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	207, // 121: ezdr.portal.v1.SuggestPlanResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
+	162, // 122: ezdr.portal.v1.ListZreplSetupsResponse.setups:type_name -> ezdr.portal.v1.ZreplSetup
+	208, // 123: ezdr.portal.v1.ZreplSetup.source_job:type_name -> ezdr.inventory.v1.ZreplJob
+	208, // 124: ezdr.portal.v1.ZreplSetup.pull_job:type_name -> ezdr.inventory.v1.ZreplJob
+	207, // 125: ezdr.portal.v1.AdoptZreplSetupRequest.spec:type_name -> ezdr.plan.v1.PlanSpec
+	207, // 126: ezdr.portal.v1.AdoptZreplSetupResponse.spec:type_name -> ezdr.plan.v1.PlanSpec
+	173, // 127: ezdr.portal.v1.RunTakeoverPreflightResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	173, // 128: ezdr.portal.v1.StartTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	173, // 129: ezdr.portal.v1.RetryTakeoverRollbackResponse.takeover:type_name -> ezdr.portal.v1.Takeover
+	173, // 130: ezdr.portal.v1.GetTakeoverResponse.takeover:type_name -> ezdr.portal.v1.Takeover
 	8,   // 131: ezdr.portal.v1.Takeover.state:type_name -> ezdr.portal.v1.TakeoverState
-	172, // 132: ezdr.portal.v1.Takeover.preflight:type_name -> ezdr.portal.v1.TakeoverPreflight
-	174, // 133: ezdr.portal.v1.Takeover.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	202, // 134: ezdr.portal.v1.Takeover.updated_at:type_name -> google.protobuf.Timestamp
-	202, // 135: ezdr.portal.v1.TakeoverPreflight.checked_at:type_name -> google.protobuf.Timestamp
-	173, // 136: ezdr.portal.v1.TakeoverPreflight.datasets:type_name -> ezdr.portal.v1.TakeoverDataset
-	202, // 137: ezdr.portal.v1.TakeoverStep.updated_at:type_name -> google.protobuf.Timestamp
-	177, // 138: ezdr.portal.v1.GetOverviewResponse.hosts:type_name -> ezdr.portal.v1.OverviewHost
-	179, // 139: ezdr.portal.v1.GetOverviewResponse.plans:type_name -> ezdr.portal.v1.OverviewPlan
-	182, // 140: ezdr.portal.v1.GetOverviewResponse.operations:type_name -> ezdr.portal.v1.OverviewOperation
-	202, // 141: ezdr.portal.v1.OverviewHost.last_seen_at:type_name -> google.protobuf.Timestamp
-	178, // 142: ezdr.portal.v1.OverviewHost.guests:type_name -> ezdr.portal.v1.OverviewGuest
-	207, // 143: ezdr.portal.v1.OverviewGuest.type:type_name -> ezdr.inventory.v1.GuestType
+	174, // 132: ezdr.portal.v1.Takeover.preflight:type_name -> ezdr.portal.v1.TakeoverPreflight
+	176, // 133: ezdr.portal.v1.Takeover.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	204, // 134: ezdr.portal.v1.Takeover.updated_at:type_name -> google.protobuf.Timestamp
+	204, // 135: ezdr.portal.v1.TakeoverPreflight.checked_at:type_name -> google.protobuf.Timestamp
+	175, // 136: ezdr.portal.v1.TakeoverPreflight.datasets:type_name -> ezdr.portal.v1.TakeoverDataset
+	204, // 137: ezdr.portal.v1.TakeoverStep.updated_at:type_name -> google.protobuf.Timestamp
+	179, // 138: ezdr.portal.v1.GetOverviewResponse.hosts:type_name -> ezdr.portal.v1.OverviewHost
+	181, // 139: ezdr.portal.v1.GetOverviewResponse.plans:type_name -> ezdr.portal.v1.OverviewPlan
+	184, // 140: ezdr.portal.v1.GetOverviewResponse.operations:type_name -> ezdr.portal.v1.OverviewOperation
+	204, // 141: ezdr.portal.v1.OverviewHost.last_seen_at:type_name -> google.protobuf.Timestamp
+	180, // 142: ezdr.portal.v1.OverviewHost.guests:type_name -> ezdr.portal.v1.OverviewGuest
+	209, // 143: ezdr.portal.v1.OverviewGuest.type:type_name -> ezdr.inventory.v1.GuestType
 	7,   // 144: ezdr.portal.v1.OverviewPlan.state:type_name -> ezdr.portal.v1.PlanState
 	110, // 145: ezdr.portal.v1.OverviewPlan.health:type_name -> ezdr.portal.v1.PlanHealth
-	181, // 146: ezdr.portal.v1.OverviewPlan.transfer:type_name -> ezdr.portal.v1.OverviewTransfer
-	202, // 147: ezdr.portal.v1.OverviewPlan.last_test_at:type_name -> google.protobuf.Timestamp
-	180, // 148: ezdr.portal.v1.OverviewPlan.guests:type_name -> ezdr.portal.v1.OverviewGuestReplication
-	202, // 149: ezdr.portal.v1.OverviewGuestReplication.last_replicated_at:type_name -> google.protobuf.Timestamp
+	183, // 146: ezdr.portal.v1.OverviewPlan.transfer:type_name -> ezdr.portal.v1.OverviewTransfer
+	204, // 147: ezdr.portal.v1.OverviewPlan.last_test_at:type_name -> google.protobuf.Timestamp
+	182, // 148: ezdr.portal.v1.OverviewPlan.guests:type_name -> ezdr.portal.v1.OverviewGuestReplication
+	204, // 149: ezdr.portal.v1.OverviewGuestReplication.last_replicated_at:type_name -> google.protobuf.Timestamp
 	12,  // 150: ezdr.portal.v1.OverviewTransfer.direction:type_name -> ezdr.portal.v1.OverviewTransfer.Direction
-	202, // 151: ezdr.portal.v1.OverviewTransfer.started_at:type_name -> google.protobuf.Timestamp
+	204, // 151: ezdr.portal.v1.OverviewTransfer.started_at:type_name -> google.protobuf.Timestamp
 	9,   // 152: ezdr.portal.v1.OverviewOperation.kind:type_name -> ezdr.portal.v1.OperationKind
-	202, // 153: ezdr.portal.v1.OverviewOperation.started_at:type_name -> google.protobuf.Timestamp
-	202, // 154: ezdr.portal.v1.DataCleanupPreview.checked_at:type_name -> google.protobuf.Timestamp
-	184, // 155: ezdr.portal.v1.DataCleanupPreview.hosts:type_name -> ezdr.portal.v1.HostDataCleanup
-	185, // 156: ezdr.portal.v1.HostDataCleanup.datasets:type_name -> ezdr.portal.v1.DatasetCleanup
+	204, // 153: ezdr.portal.v1.OverviewOperation.started_at:type_name -> google.protobuf.Timestamp
+	204, // 154: ezdr.portal.v1.DataCleanupPreview.checked_at:type_name -> google.protobuf.Timestamp
+	186, // 155: ezdr.portal.v1.DataCleanupPreview.hosts:type_name -> ezdr.portal.v1.HostDataCleanup
+	187, // 156: ezdr.portal.v1.HostDataCleanup.datasets:type_name -> ezdr.portal.v1.DatasetCleanup
 	10,  // 157: ezdr.portal.v1.DataCleanup.kind:type_name -> ezdr.portal.v1.DataCleanupKind
 	11,  // 158: ezdr.portal.v1.DataCleanup.state:type_name -> ezdr.portal.v1.DataCleanupState
-	202, // 159: ezdr.portal.v1.DataCleanup.started_at:type_name -> google.protobuf.Timestamp
-	202, // 160: ezdr.portal.v1.DataCleanup.completed_at:type_name -> google.protobuf.Timestamp
-	183, // 161: ezdr.portal.v1.DataCleanup.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	174, // 162: ezdr.portal.v1.DataCleanup.steps:type_name -> ezdr.portal.v1.TakeoverStep
-	183, // 163: ezdr.portal.v1.PreviewPlanDataDeletionResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	183, // 164: ezdr.portal.v1.PreviewTakeoverCleanupResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
-	186, // 165: ezdr.portal.v1.StartTakeoverCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	204, // 159: ezdr.portal.v1.DataCleanup.started_at:type_name -> google.protobuf.Timestamp
+	204, // 160: ezdr.portal.v1.DataCleanup.completed_at:type_name -> google.protobuf.Timestamp
+	185, // 161: ezdr.portal.v1.DataCleanup.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	176, // 162: ezdr.portal.v1.DataCleanup.steps:type_name -> ezdr.portal.v1.TakeoverStep
+	185, // 163: ezdr.portal.v1.PreviewPlanDataDeletionResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	185, // 164: ezdr.portal.v1.PreviewTakeoverCleanupResponse.preview:type_name -> ezdr.portal.v1.DataCleanupPreview
+	188, // 165: ezdr.portal.v1.StartTakeoverCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
 	10,  // 166: ezdr.portal.v1.GetDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	186, // 167: ezdr.portal.v1.GetDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	188, // 167: ezdr.portal.v1.GetDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
 	10,  // 168: ezdr.portal.v1.RetryDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	186, // 169: ezdr.portal.v1.RetryDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	188, // 169: ezdr.portal.v1.RetryDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
 	10,  // 170: ezdr.portal.v1.CancelDataCleanupRequest.kind:type_name -> ezdr.portal.v1.DataCleanupKind
-	186, // 171: ezdr.portal.v1.CancelDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
+	188, // 171: ezdr.portal.v1.CancelDataCleanupResponse.cleanup:type_name -> ezdr.portal.v1.DataCleanup
 	39,  // 172: ezdr.portal.v1.GetHostInventoryResponse.GuestPlansEntry.value:type_name -> ezdr.portal.v1.PlanRef
 	36,  // 173: ezdr.portal.v1.GetHostInventoryResponse.ExcludedGuestsEntry.value:type_name -> ezdr.portal.v1.GuestExclusion
 	13,  // 174: ezdr.portal.v1.SetupService.GetSetupStatus:input_type -> ezdr.portal.v1.GetSetupStatusRequest
@@ -13016,135 +13134,137 @@ var file_ezdr_portal_v1_portal_proto_depIdxs = []int32{
 	40,  // 186: ezdr.portal.v1.HostService.RefreshInventory:input_type -> ezdr.portal.v1.RefreshInventoryRequest
 	37,  // 187: ezdr.portal.v1.HostService.SetGuestExcluded:input_type -> ezdr.portal.v1.SetGuestExcludedRequest
 	47,  // 188: ezdr.portal.v1.AuditService.ListAuditEvents:input_type -> ezdr.portal.v1.ListAuditEventsRequest
-	144, // 189: ezdr.portal.v1.PlanService.ListPlans:input_type -> ezdr.portal.v1.ListPlansRequest
-	146, // 190: ezdr.portal.v1.PlanService.GetPlan:input_type -> ezdr.portal.v1.GetPlanRequest
-	148, // 191: ezdr.portal.v1.PlanService.CreatePlan:input_type -> ezdr.portal.v1.CreatePlanRequest
-	150, // 192: ezdr.portal.v1.PlanService.UpdatePlan:input_type -> ezdr.portal.v1.UpdatePlanRequest
-	152, // 193: ezdr.portal.v1.PlanService.DeletePlan:input_type -> ezdr.portal.v1.DeletePlanRequest
-	154, // 194: ezdr.portal.v1.PlanService.ValidatePlan:input_type -> ezdr.portal.v1.ValidatePlanRequest
-	156, // 195: ezdr.portal.v1.PlanService.SuggestPlan:input_type -> ezdr.portal.v1.SuggestPlanRequest
-	158, // 196: ezdr.portal.v1.PlanService.ListZreplSetups:input_type -> ezdr.portal.v1.ListZreplSetupsRequest
-	161, // 197: ezdr.portal.v1.PlanService.AdoptZreplSetup:input_type -> ezdr.portal.v1.AdoptZreplSetupRequest
-	163, // 198: ezdr.portal.v1.PlanService.RunTakeoverPreflight:input_type -> ezdr.portal.v1.RunTakeoverPreflightRequest
-	169, // 199: ezdr.portal.v1.PlanService.GetTakeover:input_type -> ezdr.portal.v1.GetTakeoverRequest
-	165, // 200: ezdr.portal.v1.PlanService.StartTakeover:input_type -> ezdr.portal.v1.StartTakeoverRequest
-	167, // 201: ezdr.portal.v1.PlanService.RetryTakeoverRollback:input_type -> ezdr.portal.v1.RetryTakeoverRollbackRequest
-	127, // 202: ezdr.portal.v1.PlanService.PreviewPlanChanges:input_type -> ezdr.portal.v1.PreviewPlanChangesRequest
-	129, // 203: ezdr.portal.v1.PlanService.ActivatePlan:input_type -> ezdr.portal.v1.ActivatePlanRequest
-	131, // 204: ezdr.portal.v1.PlanService.ApplyPlanChanges:input_type -> ezdr.portal.v1.ApplyPlanChangesRequest
-	133, // 205: ezdr.portal.v1.PlanService.DiscardPlanChanges:input_type -> ezdr.portal.v1.DiscardPlanChangesRequest
-	135, // 206: ezdr.portal.v1.PlanService.PausePlan:input_type -> ezdr.portal.v1.PausePlanRequest
-	137, // 207: ezdr.portal.v1.PlanService.ResumePlan:input_type -> ezdr.portal.v1.ResumePlanRequest
-	139, // 208: ezdr.portal.v1.PlanService.DeactivatePlan:input_type -> ezdr.portal.v1.DeactivatePlanRequest
-	112, // 209: ezdr.portal.v1.PlanService.GetPlanStatus:input_type -> ezdr.portal.v1.GetPlanStatusRequest
-	187, // 210: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:input_type -> ezdr.portal.v1.PreviewPlanDataDeletionRequest
-	189, // 211: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:input_type -> ezdr.portal.v1.PreviewTakeoverCleanupRequest
-	191, // 212: ezdr.portal.v1.PlanService.StartTakeoverCleanup:input_type -> ezdr.portal.v1.StartTakeoverCleanupRequest
-	193, // 213: ezdr.portal.v1.PlanService.GetDataCleanup:input_type -> ezdr.portal.v1.GetDataCleanupRequest
-	195, // 214: ezdr.portal.v1.PlanService.RetryDataCleanup:input_type -> ezdr.portal.v1.RetryDataCleanupRequest
-	197, // 215: ezdr.portal.v1.PlanService.CancelDataCleanup:input_type -> ezdr.portal.v1.CancelDataCleanupRequest
-	50,  // 216: ezdr.portal.v1.FailoverService.GetFailoverOptions:input_type -> ezdr.portal.v1.GetFailoverOptionsRequest
-	52,  // 217: ezdr.portal.v1.FailoverService.StartFailover:input_type -> ezdr.portal.v1.StartFailoverRequest
-	54,  // 218: ezdr.portal.v1.FailoverService.GetFailover:input_type -> ezdr.portal.v1.GetFailoverRequest
-	55,  // 219: ezdr.portal.v1.FailoverService.ListFailovers:input_type -> ezdr.portal.v1.ListFailoversRequest
-	58,  // 220: ezdr.portal.v1.FailoverService.ConfirmFailover:input_type -> ezdr.portal.v1.ConfirmFailoverRequest
-	60,  // 221: ezdr.portal.v1.FailoverService.RetryFailover:input_type -> ezdr.portal.v1.RetryFailoverRequest
-	63,  // 222: ezdr.portal.v1.FailoverService.RunFailbackPreflight:input_type -> ezdr.portal.v1.RunFailbackPreflightRequest
-	67,  // 223: ezdr.portal.v1.FailoverService.StartFailback:input_type -> ezdr.portal.v1.StartFailbackRequest
-	69,  // 224: ezdr.portal.v1.FailoverService.GetFailback:input_type -> ezdr.portal.v1.GetFailbackRequest
-	70,  // 225: ezdr.portal.v1.FailoverService.ListFailbacks:input_type -> ezdr.portal.v1.ListFailbacksRequest
-	73,  // 226: ezdr.portal.v1.FailoverService.ConfirmFailback:input_type -> ezdr.portal.v1.ConfirmFailbackRequest
-	75,  // 227: ezdr.portal.v1.FailoverService.RetryFailback:input_type -> ezdr.portal.v1.RetryFailbackRequest
-	80,  // 228: ezdr.portal.v1.DnsService.GetDnsSettings:input_type -> ezdr.portal.v1.GetDnsSettingsRequest
-	82,  // 229: ezdr.portal.v1.DnsService.UpdateDnsSettings:input_type -> ezdr.portal.v1.UpdateDnsSettingsRequest
-	84,  // 230: ezdr.portal.v1.DnsService.TestDnsSettings:input_type -> ezdr.portal.v1.TestDnsSettingsRequest
-	86,  // 231: ezdr.portal.v1.DnsService.GetPlanDnsStatus:input_type -> ezdr.portal.v1.GetPlanDnsStatusRequest
-	88,  // 232: ezdr.portal.v1.DnsService.CheckPlanDns:input_type -> ezdr.portal.v1.CheckPlanDnsRequest
-	92,  // 233: ezdr.portal.v1.TestFailoverService.GetTestOptions:input_type -> ezdr.portal.v1.GetTestOptionsRequest
-	96,  // 234: ezdr.portal.v1.TestFailoverService.StartTest:input_type -> ezdr.portal.v1.StartTestRequest
-	98,  // 235: ezdr.portal.v1.TestFailoverService.GetTest:input_type -> ezdr.portal.v1.GetTestRequest
-	100, // 236: ezdr.portal.v1.TestFailoverService.ListTests:input_type -> ezdr.portal.v1.ListTestsRequest
-	102, // 237: ezdr.portal.v1.TestFailoverService.ExtendTest:input_type -> ezdr.portal.v1.ExtendTestRequest
-	104, // 238: ezdr.portal.v1.TestFailoverService.EndTest:input_type -> ezdr.portal.v1.EndTestRequest
-	106, // 239: ezdr.portal.v1.TestFailoverService.SetTestVerdict:input_type -> ezdr.portal.v1.SetTestVerdictRequest
-	117, // 240: ezdr.portal.v1.AlertService.GetAlertSettings:input_type -> ezdr.portal.v1.GetAlertSettingsRequest
-	119, // 241: ezdr.portal.v1.AlertService.UpdateAlertSettings:input_type -> ezdr.portal.v1.UpdateAlertSettingsRequest
-	121, // 242: ezdr.portal.v1.AlertService.SendTestAlert:input_type -> ezdr.portal.v1.SendTestAlertRequest
-	124, // 243: ezdr.portal.v1.AlertService.ListAlerts:input_type -> ezdr.portal.v1.ListAlertsRequest
-	175, // 244: ezdr.portal.v1.OverviewService.GetOverview:input_type -> ezdr.portal.v1.GetOverviewRequest
-	14,  // 245: ezdr.portal.v1.SetupService.GetSetupStatus:output_type -> ezdr.portal.v1.GetSetupStatusResponse
-	16,  // 246: ezdr.portal.v1.SetupService.CompleteSetup:output_type -> ezdr.portal.v1.CompleteSetupResponse
-	18,  // 247: ezdr.portal.v1.AuthService.Login:output_type -> ezdr.portal.v1.LoginResponse
-	21,  // 248: ezdr.portal.v1.AuthService.VerifyTotp:output_type -> ezdr.portal.v1.VerifyTotpResponse
-	23,  // 249: ezdr.portal.v1.AuthService.Logout:output_type -> ezdr.portal.v1.LogoutResponse
-	25,  // 250: ezdr.portal.v1.AuthService.GetCurrentUser:output_type -> ezdr.portal.v1.GetCurrentUserResponse
-	28,  // 251: ezdr.portal.v1.TokenService.CreateToken:output_type -> ezdr.portal.v1.CreateTokenResponse
-	30,  // 252: ezdr.portal.v1.TokenService.ListTokens:output_type -> ezdr.portal.v1.ListTokensResponse
-	32,  // 253: ezdr.portal.v1.TokenService.RevokeToken:output_type -> ezdr.portal.v1.RevokeTokenResponse
-	43,  // 254: ezdr.portal.v1.HostService.ListHosts:output_type -> ezdr.portal.v1.ListHostsResponse
-	45,  // 255: ezdr.portal.v1.HostService.DeleteHost:output_type -> ezdr.portal.v1.DeleteHostResponse
-	35,  // 256: ezdr.portal.v1.HostService.GetHostInventory:output_type -> ezdr.portal.v1.GetHostInventoryResponse
-	41,  // 257: ezdr.portal.v1.HostService.RefreshInventory:output_type -> ezdr.portal.v1.RefreshInventoryResponse
-	38,  // 258: ezdr.portal.v1.HostService.SetGuestExcluded:output_type -> ezdr.portal.v1.SetGuestExcludedResponse
-	48,  // 259: ezdr.portal.v1.AuditService.ListAuditEvents:output_type -> ezdr.portal.v1.ListAuditEventsResponse
-	145, // 260: ezdr.portal.v1.PlanService.ListPlans:output_type -> ezdr.portal.v1.ListPlansResponse
-	147, // 261: ezdr.portal.v1.PlanService.GetPlan:output_type -> ezdr.portal.v1.GetPlanResponse
-	149, // 262: ezdr.portal.v1.PlanService.CreatePlan:output_type -> ezdr.portal.v1.CreatePlanResponse
-	151, // 263: ezdr.portal.v1.PlanService.UpdatePlan:output_type -> ezdr.portal.v1.UpdatePlanResponse
-	153, // 264: ezdr.portal.v1.PlanService.DeletePlan:output_type -> ezdr.portal.v1.DeletePlanResponse
-	155, // 265: ezdr.portal.v1.PlanService.ValidatePlan:output_type -> ezdr.portal.v1.ValidatePlanResponse
-	157, // 266: ezdr.portal.v1.PlanService.SuggestPlan:output_type -> ezdr.portal.v1.SuggestPlanResponse
-	159, // 267: ezdr.portal.v1.PlanService.ListZreplSetups:output_type -> ezdr.portal.v1.ListZreplSetupsResponse
-	162, // 268: ezdr.portal.v1.PlanService.AdoptZreplSetup:output_type -> ezdr.portal.v1.AdoptZreplSetupResponse
-	164, // 269: ezdr.portal.v1.PlanService.RunTakeoverPreflight:output_type -> ezdr.portal.v1.RunTakeoverPreflightResponse
-	170, // 270: ezdr.portal.v1.PlanService.GetTakeover:output_type -> ezdr.portal.v1.GetTakeoverResponse
-	166, // 271: ezdr.portal.v1.PlanService.StartTakeover:output_type -> ezdr.portal.v1.StartTakeoverResponse
-	168, // 272: ezdr.portal.v1.PlanService.RetryTakeoverRollback:output_type -> ezdr.portal.v1.RetryTakeoverRollbackResponse
-	128, // 273: ezdr.portal.v1.PlanService.PreviewPlanChanges:output_type -> ezdr.portal.v1.PreviewPlanChangesResponse
-	130, // 274: ezdr.portal.v1.PlanService.ActivatePlan:output_type -> ezdr.portal.v1.ActivatePlanResponse
-	132, // 275: ezdr.portal.v1.PlanService.ApplyPlanChanges:output_type -> ezdr.portal.v1.ApplyPlanChangesResponse
-	134, // 276: ezdr.portal.v1.PlanService.DiscardPlanChanges:output_type -> ezdr.portal.v1.DiscardPlanChangesResponse
-	136, // 277: ezdr.portal.v1.PlanService.PausePlan:output_type -> ezdr.portal.v1.PausePlanResponse
-	138, // 278: ezdr.portal.v1.PlanService.ResumePlan:output_type -> ezdr.portal.v1.ResumePlanResponse
-	140, // 279: ezdr.portal.v1.PlanService.DeactivatePlan:output_type -> ezdr.portal.v1.DeactivatePlanResponse
-	113, // 280: ezdr.portal.v1.PlanService.GetPlanStatus:output_type -> ezdr.portal.v1.GetPlanStatusResponse
-	188, // 281: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:output_type -> ezdr.portal.v1.PreviewPlanDataDeletionResponse
-	190, // 282: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:output_type -> ezdr.portal.v1.PreviewTakeoverCleanupResponse
-	192, // 283: ezdr.portal.v1.PlanService.StartTakeoverCleanup:output_type -> ezdr.portal.v1.StartTakeoverCleanupResponse
-	194, // 284: ezdr.portal.v1.PlanService.GetDataCleanup:output_type -> ezdr.portal.v1.GetDataCleanupResponse
-	196, // 285: ezdr.portal.v1.PlanService.RetryDataCleanup:output_type -> ezdr.portal.v1.RetryDataCleanupResponse
-	198, // 286: ezdr.portal.v1.PlanService.CancelDataCleanup:output_type -> ezdr.portal.v1.CancelDataCleanupResponse
-	51,  // 287: ezdr.portal.v1.FailoverService.GetFailoverOptions:output_type -> ezdr.portal.v1.GetFailoverOptionsResponse
-	53,  // 288: ezdr.portal.v1.FailoverService.StartFailover:output_type -> ezdr.portal.v1.StartFailoverResponse
-	57,  // 289: ezdr.portal.v1.FailoverService.GetFailover:output_type -> ezdr.portal.v1.GetFailoverResponse
-	56,  // 290: ezdr.portal.v1.FailoverService.ListFailovers:output_type -> ezdr.portal.v1.ListFailoversResponse
-	59,  // 291: ezdr.portal.v1.FailoverService.ConfirmFailover:output_type -> ezdr.portal.v1.ConfirmFailoverResponse
-	61,  // 292: ezdr.portal.v1.FailoverService.RetryFailover:output_type -> ezdr.portal.v1.RetryFailoverResponse
-	64,  // 293: ezdr.portal.v1.FailoverService.RunFailbackPreflight:output_type -> ezdr.portal.v1.RunFailbackPreflightResponse
-	68,  // 294: ezdr.portal.v1.FailoverService.StartFailback:output_type -> ezdr.portal.v1.StartFailbackResponse
-	72,  // 295: ezdr.portal.v1.FailoverService.GetFailback:output_type -> ezdr.portal.v1.GetFailbackResponse
-	71,  // 296: ezdr.portal.v1.FailoverService.ListFailbacks:output_type -> ezdr.portal.v1.ListFailbacksResponse
-	74,  // 297: ezdr.portal.v1.FailoverService.ConfirmFailback:output_type -> ezdr.portal.v1.ConfirmFailbackResponse
-	76,  // 298: ezdr.portal.v1.FailoverService.RetryFailback:output_type -> ezdr.portal.v1.RetryFailbackResponse
-	81,  // 299: ezdr.portal.v1.DnsService.GetDnsSettings:output_type -> ezdr.portal.v1.GetDnsSettingsResponse
-	83,  // 300: ezdr.portal.v1.DnsService.UpdateDnsSettings:output_type -> ezdr.portal.v1.UpdateDnsSettingsResponse
-	85,  // 301: ezdr.portal.v1.DnsService.TestDnsSettings:output_type -> ezdr.portal.v1.TestDnsSettingsResponse
-	87,  // 302: ezdr.portal.v1.DnsService.GetPlanDnsStatus:output_type -> ezdr.portal.v1.GetPlanDnsStatusResponse
-	89,  // 303: ezdr.portal.v1.DnsService.CheckPlanDns:output_type -> ezdr.portal.v1.CheckPlanDnsResponse
-	93,  // 304: ezdr.portal.v1.TestFailoverService.GetTestOptions:output_type -> ezdr.portal.v1.GetTestOptionsResponse
-	97,  // 305: ezdr.portal.v1.TestFailoverService.StartTest:output_type -> ezdr.portal.v1.StartTestResponse
-	99,  // 306: ezdr.portal.v1.TestFailoverService.GetTest:output_type -> ezdr.portal.v1.GetTestResponse
-	101, // 307: ezdr.portal.v1.TestFailoverService.ListTests:output_type -> ezdr.portal.v1.ListTestsResponse
-	103, // 308: ezdr.portal.v1.TestFailoverService.ExtendTest:output_type -> ezdr.portal.v1.ExtendTestResponse
-	105, // 309: ezdr.portal.v1.TestFailoverService.EndTest:output_type -> ezdr.portal.v1.EndTestResponse
-	107, // 310: ezdr.portal.v1.TestFailoverService.SetTestVerdict:output_type -> ezdr.portal.v1.SetTestVerdictResponse
-	118, // 311: ezdr.portal.v1.AlertService.GetAlertSettings:output_type -> ezdr.portal.v1.GetAlertSettingsResponse
-	120, // 312: ezdr.portal.v1.AlertService.UpdateAlertSettings:output_type -> ezdr.portal.v1.UpdateAlertSettingsResponse
-	122, // 313: ezdr.portal.v1.AlertService.SendTestAlert:output_type -> ezdr.portal.v1.SendTestAlertResponse
-	125, // 314: ezdr.portal.v1.AlertService.ListAlerts:output_type -> ezdr.portal.v1.ListAlertsResponse
-	176, // 315: ezdr.portal.v1.OverviewService.GetOverview:output_type -> ezdr.portal.v1.GetOverviewResponse
-	245, // [245:316] is the sub-list for method output_type
-	174, // [174:245] is the sub-list for method input_type
+	146, // 189: ezdr.portal.v1.PlanService.ListPlans:input_type -> ezdr.portal.v1.ListPlansRequest
+	148, // 190: ezdr.portal.v1.PlanService.GetPlan:input_type -> ezdr.portal.v1.GetPlanRequest
+	150, // 191: ezdr.portal.v1.PlanService.CreatePlan:input_type -> ezdr.portal.v1.CreatePlanRequest
+	152, // 192: ezdr.portal.v1.PlanService.UpdatePlan:input_type -> ezdr.portal.v1.UpdatePlanRequest
+	154, // 193: ezdr.portal.v1.PlanService.DeletePlan:input_type -> ezdr.portal.v1.DeletePlanRequest
+	156, // 194: ezdr.portal.v1.PlanService.ValidatePlan:input_type -> ezdr.portal.v1.ValidatePlanRequest
+	158, // 195: ezdr.portal.v1.PlanService.SuggestPlan:input_type -> ezdr.portal.v1.SuggestPlanRequest
+	160, // 196: ezdr.portal.v1.PlanService.ListZreplSetups:input_type -> ezdr.portal.v1.ListZreplSetupsRequest
+	163, // 197: ezdr.portal.v1.PlanService.AdoptZreplSetup:input_type -> ezdr.portal.v1.AdoptZreplSetupRequest
+	165, // 198: ezdr.portal.v1.PlanService.RunTakeoverPreflight:input_type -> ezdr.portal.v1.RunTakeoverPreflightRequest
+	171, // 199: ezdr.portal.v1.PlanService.GetTakeover:input_type -> ezdr.portal.v1.GetTakeoverRequest
+	167, // 200: ezdr.portal.v1.PlanService.StartTakeover:input_type -> ezdr.portal.v1.StartTakeoverRequest
+	169, // 201: ezdr.portal.v1.PlanService.RetryTakeoverRollback:input_type -> ezdr.portal.v1.RetryTakeoverRollbackRequest
+	129, // 202: ezdr.portal.v1.PlanService.PreviewPlanChanges:input_type -> ezdr.portal.v1.PreviewPlanChangesRequest
+	131, // 203: ezdr.portal.v1.PlanService.ActivatePlan:input_type -> ezdr.portal.v1.ActivatePlanRequest
+	133, // 204: ezdr.portal.v1.PlanService.ApplyPlanChanges:input_type -> ezdr.portal.v1.ApplyPlanChangesRequest
+	135, // 205: ezdr.portal.v1.PlanService.DiscardPlanChanges:input_type -> ezdr.portal.v1.DiscardPlanChangesRequest
+	137, // 206: ezdr.portal.v1.PlanService.PausePlan:input_type -> ezdr.portal.v1.PausePlanRequest
+	112, // 207: ezdr.portal.v1.PlanService.SetReplicaAside:input_type -> ezdr.portal.v1.SetReplicaAsideRequest
+	139, // 208: ezdr.portal.v1.PlanService.ResumePlan:input_type -> ezdr.portal.v1.ResumePlanRequest
+	141, // 209: ezdr.portal.v1.PlanService.DeactivatePlan:input_type -> ezdr.portal.v1.DeactivatePlanRequest
+	114, // 210: ezdr.portal.v1.PlanService.GetPlanStatus:input_type -> ezdr.portal.v1.GetPlanStatusRequest
+	189, // 211: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:input_type -> ezdr.portal.v1.PreviewPlanDataDeletionRequest
+	191, // 212: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:input_type -> ezdr.portal.v1.PreviewTakeoverCleanupRequest
+	193, // 213: ezdr.portal.v1.PlanService.StartTakeoverCleanup:input_type -> ezdr.portal.v1.StartTakeoverCleanupRequest
+	195, // 214: ezdr.portal.v1.PlanService.GetDataCleanup:input_type -> ezdr.portal.v1.GetDataCleanupRequest
+	197, // 215: ezdr.portal.v1.PlanService.RetryDataCleanup:input_type -> ezdr.portal.v1.RetryDataCleanupRequest
+	199, // 216: ezdr.portal.v1.PlanService.CancelDataCleanup:input_type -> ezdr.portal.v1.CancelDataCleanupRequest
+	50,  // 217: ezdr.portal.v1.FailoverService.GetFailoverOptions:input_type -> ezdr.portal.v1.GetFailoverOptionsRequest
+	52,  // 218: ezdr.portal.v1.FailoverService.StartFailover:input_type -> ezdr.portal.v1.StartFailoverRequest
+	54,  // 219: ezdr.portal.v1.FailoverService.GetFailover:input_type -> ezdr.portal.v1.GetFailoverRequest
+	55,  // 220: ezdr.portal.v1.FailoverService.ListFailovers:input_type -> ezdr.portal.v1.ListFailoversRequest
+	58,  // 221: ezdr.portal.v1.FailoverService.ConfirmFailover:input_type -> ezdr.portal.v1.ConfirmFailoverRequest
+	60,  // 222: ezdr.portal.v1.FailoverService.RetryFailover:input_type -> ezdr.portal.v1.RetryFailoverRequest
+	63,  // 223: ezdr.portal.v1.FailoverService.RunFailbackPreflight:input_type -> ezdr.portal.v1.RunFailbackPreflightRequest
+	67,  // 224: ezdr.portal.v1.FailoverService.StartFailback:input_type -> ezdr.portal.v1.StartFailbackRequest
+	69,  // 225: ezdr.portal.v1.FailoverService.GetFailback:input_type -> ezdr.portal.v1.GetFailbackRequest
+	70,  // 226: ezdr.portal.v1.FailoverService.ListFailbacks:input_type -> ezdr.portal.v1.ListFailbacksRequest
+	73,  // 227: ezdr.portal.v1.FailoverService.ConfirmFailback:input_type -> ezdr.portal.v1.ConfirmFailbackRequest
+	75,  // 228: ezdr.portal.v1.FailoverService.RetryFailback:input_type -> ezdr.portal.v1.RetryFailbackRequest
+	80,  // 229: ezdr.portal.v1.DnsService.GetDnsSettings:input_type -> ezdr.portal.v1.GetDnsSettingsRequest
+	82,  // 230: ezdr.portal.v1.DnsService.UpdateDnsSettings:input_type -> ezdr.portal.v1.UpdateDnsSettingsRequest
+	84,  // 231: ezdr.portal.v1.DnsService.TestDnsSettings:input_type -> ezdr.portal.v1.TestDnsSettingsRequest
+	86,  // 232: ezdr.portal.v1.DnsService.GetPlanDnsStatus:input_type -> ezdr.portal.v1.GetPlanDnsStatusRequest
+	88,  // 233: ezdr.portal.v1.DnsService.CheckPlanDns:input_type -> ezdr.portal.v1.CheckPlanDnsRequest
+	92,  // 234: ezdr.portal.v1.TestFailoverService.GetTestOptions:input_type -> ezdr.portal.v1.GetTestOptionsRequest
+	96,  // 235: ezdr.portal.v1.TestFailoverService.StartTest:input_type -> ezdr.portal.v1.StartTestRequest
+	98,  // 236: ezdr.portal.v1.TestFailoverService.GetTest:input_type -> ezdr.portal.v1.GetTestRequest
+	100, // 237: ezdr.portal.v1.TestFailoverService.ListTests:input_type -> ezdr.portal.v1.ListTestsRequest
+	102, // 238: ezdr.portal.v1.TestFailoverService.ExtendTest:input_type -> ezdr.portal.v1.ExtendTestRequest
+	104, // 239: ezdr.portal.v1.TestFailoverService.EndTest:input_type -> ezdr.portal.v1.EndTestRequest
+	106, // 240: ezdr.portal.v1.TestFailoverService.SetTestVerdict:input_type -> ezdr.portal.v1.SetTestVerdictRequest
+	119, // 241: ezdr.portal.v1.AlertService.GetAlertSettings:input_type -> ezdr.portal.v1.GetAlertSettingsRequest
+	121, // 242: ezdr.portal.v1.AlertService.UpdateAlertSettings:input_type -> ezdr.portal.v1.UpdateAlertSettingsRequest
+	123, // 243: ezdr.portal.v1.AlertService.SendTestAlert:input_type -> ezdr.portal.v1.SendTestAlertRequest
+	126, // 244: ezdr.portal.v1.AlertService.ListAlerts:input_type -> ezdr.portal.v1.ListAlertsRequest
+	177, // 245: ezdr.portal.v1.OverviewService.GetOverview:input_type -> ezdr.portal.v1.GetOverviewRequest
+	14,  // 246: ezdr.portal.v1.SetupService.GetSetupStatus:output_type -> ezdr.portal.v1.GetSetupStatusResponse
+	16,  // 247: ezdr.portal.v1.SetupService.CompleteSetup:output_type -> ezdr.portal.v1.CompleteSetupResponse
+	18,  // 248: ezdr.portal.v1.AuthService.Login:output_type -> ezdr.portal.v1.LoginResponse
+	21,  // 249: ezdr.portal.v1.AuthService.VerifyTotp:output_type -> ezdr.portal.v1.VerifyTotpResponse
+	23,  // 250: ezdr.portal.v1.AuthService.Logout:output_type -> ezdr.portal.v1.LogoutResponse
+	25,  // 251: ezdr.portal.v1.AuthService.GetCurrentUser:output_type -> ezdr.portal.v1.GetCurrentUserResponse
+	28,  // 252: ezdr.portal.v1.TokenService.CreateToken:output_type -> ezdr.portal.v1.CreateTokenResponse
+	30,  // 253: ezdr.portal.v1.TokenService.ListTokens:output_type -> ezdr.portal.v1.ListTokensResponse
+	32,  // 254: ezdr.portal.v1.TokenService.RevokeToken:output_type -> ezdr.portal.v1.RevokeTokenResponse
+	43,  // 255: ezdr.portal.v1.HostService.ListHosts:output_type -> ezdr.portal.v1.ListHostsResponse
+	45,  // 256: ezdr.portal.v1.HostService.DeleteHost:output_type -> ezdr.portal.v1.DeleteHostResponse
+	35,  // 257: ezdr.portal.v1.HostService.GetHostInventory:output_type -> ezdr.portal.v1.GetHostInventoryResponse
+	41,  // 258: ezdr.portal.v1.HostService.RefreshInventory:output_type -> ezdr.portal.v1.RefreshInventoryResponse
+	38,  // 259: ezdr.portal.v1.HostService.SetGuestExcluded:output_type -> ezdr.portal.v1.SetGuestExcludedResponse
+	48,  // 260: ezdr.portal.v1.AuditService.ListAuditEvents:output_type -> ezdr.portal.v1.ListAuditEventsResponse
+	147, // 261: ezdr.portal.v1.PlanService.ListPlans:output_type -> ezdr.portal.v1.ListPlansResponse
+	149, // 262: ezdr.portal.v1.PlanService.GetPlan:output_type -> ezdr.portal.v1.GetPlanResponse
+	151, // 263: ezdr.portal.v1.PlanService.CreatePlan:output_type -> ezdr.portal.v1.CreatePlanResponse
+	153, // 264: ezdr.portal.v1.PlanService.UpdatePlan:output_type -> ezdr.portal.v1.UpdatePlanResponse
+	155, // 265: ezdr.portal.v1.PlanService.DeletePlan:output_type -> ezdr.portal.v1.DeletePlanResponse
+	157, // 266: ezdr.portal.v1.PlanService.ValidatePlan:output_type -> ezdr.portal.v1.ValidatePlanResponse
+	159, // 267: ezdr.portal.v1.PlanService.SuggestPlan:output_type -> ezdr.portal.v1.SuggestPlanResponse
+	161, // 268: ezdr.portal.v1.PlanService.ListZreplSetups:output_type -> ezdr.portal.v1.ListZreplSetupsResponse
+	164, // 269: ezdr.portal.v1.PlanService.AdoptZreplSetup:output_type -> ezdr.portal.v1.AdoptZreplSetupResponse
+	166, // 270: ezdr.portal.v1.PlanService.RunTakeoverPreflight:output_type -> ezdr.portal.v1.RunTakeoverPreflightResponse
+	172, // 271: ezdr.portal.v1.PlanService.GetTakeover:output_type -> ezdr.portal.v1.GetTakeoverResponse
+	168, // 272: ezdr.portal.v1.PlanService.StartTakeover:output_type -> ezdr.portal.v1.StartTakeoverResponse
+	170, // 273: ezdr.portal.v1.PlanService.RetryTakeoverRollback:output_type -> ezdr.portal.v1.RetryTakeoverRollbackResponse
+	130, // 274: ezdr.portal.v1.PlanService.PreviewPlanChanges:output_type -> ezdr.portal.v1.PreviewPlanChangesResponse
+	132, // 275: ezdr.portal.v1.PlanService.ActivatePlan:output_type -> ezdr.portal.v1.ActivatePlanResponse
+	134, // 276: ezdr.portal.v1.PlanService.ApplyPlanChanges:output_type -> ezdr.portal.v1.ApplyPlanChangesResponse
+	136, // 277: ezdr.portal.v1.PlanService.DiscardPlanChanges:output_type -> ezdr.portal.v1.DiscardPlanChangesResponse
+	138, // 278: ezdr.portal.v1.PlanService.PausePlan:output_type -> ezdr.portal.v1.PausePlanResponse
+	113, // 279: ezdr.portal.v1.PlanService.SetReplicaAside:output_type -> ezdr.portal.v1.SetReplicaAsideResponse
+	140, // 280: ezdr.portal.v1.PlanService.ResumePlan:output_type -> ezdr.portal.v1.ResumePlanResponse
+	142, // 281: ezdr.portal.v1.PlanService.DeactivatePlan:output_type -> ezdr.portal.v1.DeactivatePlanResponse
+	115, // 282: ezdr.portal.v1.PlanService.GetPlanStatus:output_type -> ezdr.portal.v1.GetPlanStatusResponse
+	190, // 283: ezdr.portal.v1.PlanService.PreviewPlanDataDeletion:output_type -> ezdr.portal.v1.PreviewPlanDataDeletionResponse
+	192, // 284: ezdr.portal.v1.PlanService.PreviewTakeoverCleanup:output_type -> ezdr.portal.v1.PreviewTakeoverCleanupResponse
+	194, // 285: ezdr.portal.v1.PlanService.StartTakeoverCleanup:output_type -> ezdr.portal.v1.StartTakeoverCleanupResponse
+	196, // 286: ezdr.portal.v1.PlanService.GetDataCleanup:output_type -> ezdr.portal.v1.GetDataCleanupResponse
+	198, // 287: ezdr.portal.v1.PlanService.RetryDataCleanup:output_type -> ezdr.portal.v1.RetryDataCleanupResponse
+	200, // 288: ezdr.portal.v1.PlanService.CancelDataCleanup:output_type -> ezdr.portal.v1.CancelDataCleanupResponse
+	51,  // 289: ezdr.portal.v1.FailoverService.GetFailoverOptions:output_type -> ezdr.portal.v1.GetFailoverOptionsResponse
+	53,  // 290: ezdr.portal.v1.FailoverService.StartFailover:output_type -> ezdr.portal.v1.StartFailoverResponse
+	57,  // 291: ezdr.portal.v1.FailoverService.GetFailover:output_type -> ezdr.portal.v1.GetFailoverResponse
+	56,  // 292: ezdr.portal.v1.FailoverService.ListFailovers:output_type -> ezdr.portal.v1.ListFailoversResponse
+	59,  // 293: ezdr.portal.v1.FailoverService.ConfirmFailover:output_type -> ezdr.portal.v1.ConfirmFailoverResponse
+	61,  // 294: ezdr.portal.v1.FailoverService.RetryFailover:output_type -> ezdr.portal.v1.RetryFailoverResponse
+	64,  // 295: ezdr.portal.v1.FailoverService.RunFailbackPreflight:output_type -> ezdr.portal.v1.RunFailbackPreflightResponse
+	68,  // 296: ezdr.portal.v1.FailoverService.StartFailback:output_type -> ezdr.portal.v1.StartFailbackResponse
+	72,  // 297: ezdr.portal.v1.FailoverService.GetFailback:output_type -> ezdr.portal.v1.GetFailbackResponse
+	71,  // 298: ezdr.portal.v1.FailoverService.ListFailbacks:output_type -> ezdr.portal.v1.ListFailbacksResponse
+	74,  // 299: ezdr.portal.v1.FailoverService.ConfirmFailback:output_type -> ezdr.portal.v1.ConfirmFailbackResponse
+	76,  // 300: ezdr.portal.v1.FailoverService.RetryFailback:output_type -> ezdr.portal.v1.RetryFailbackResponse
+	81,  // 301: ezdr.portal.v1.DnsService.GetDnsSettings:output_type -> ezdr.portal.v1.GetDnsSettingsResponse
+	83,  // 302: ezdr.portal.v1.DnsService.UpdateDnsSettings:output_type -> ezdr.portal.v1.UpdateDnsSettingsResponse
+	85,  // 303: ezdr.portal.v1.DnsService.TestDnsSettings:output_type -> ezdr.portal.v1.TestDnsSettingsResponse
+	87,  // 304: ezdr.portal.v1.DnsService.GetPlanDnsStatus:output_type -> ezdr.portal.v1.GetPlanDnsStatusResponse
+	89,  // 305: ezdr.portal.v1.DnsService.CheckPlanDns:output_type -> ezdr.portal.v1.CheckPlanDnsResponse
+	93,  // 306: ezdr.portal.v1.TestFailoverService.GetTestOptions:output_type -> ezdr.portal.v1.GetTestOptionsResponse
+	97,  // 307: ezdr.portal.v1.TestFailoverService.StartTest:output_type -> ezdr.portal.v1.StartTestResponse
+	99,  // 308: ezdr.portal.v1.TestFailoverService.GetTest:output_type -> ezdr.portal.v1.GetTestResponse
+	101, // 309: ezdr.portal.v1.TestFailoverService.ListTests:output_type -> ezdr.portal.v1.ListTestsResponse
+	103, // 310: ezdr.portal.v1.TestFailoverService.ExtendTest:output_type -> ezdr.portal.v1.ExtendTestResponse
+	105, // 311: ezdr.portal.v1.TestFailoverService.EndTest:output_type -> ezdr.portal.v1.EndTestResponse
+	107, // 312: ezdr.portal.v1.TestFailoverService.SetTestVerdict:output_type -> ezdr.portal.v1.SetTestVerdictResponse
+	120, // 313: ezdr.portal.v1.AlertService.GetAlertSettings:output_type -> ezdr.portal.v1.GetAlertSettingsResponse
+	122, // 314: ezdr.portal.v1.AlertService.UpdateAlertSettings:output_type -> ezdr.portal.v1.UpdateAlertSettingsResponse
+	124, // 315: ezdr.portal.v1.AlertService.SendTestAlert:output_type -> ezdr.portal.v1.SendTestAlertResponse
+	127, // 316: ezdr.portal.v1.AlertService.ListAlerts:output_type -> ezdr.portal.v1.ListAlertsResponse
+	178, // 317: ezdr.portal.v1.OverviewService.GetOverview:output_type -> ezdr.portal.v1.GetOverviewResponse
+	246, // [246:318] is the sub-list for method output_type
+	174, // [174:246] is the sub-list for method input_type
 	174, // [174:174] is the sub-list for extension type_name
 	174, // [174:174] is the sub-list for extension extendee
 	0,   // [0:174] is the sub-list for field type_name
@@ -13161,7 +13281,7 @@ func file_ezdr_portal_v1_portal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ezdr_portal_v1_portal_proto_rawDesc), len(file_ezdr_portal_v1_portal_proto_rawDesc)),
 			NumEnums:      13,
-			NumMessages:   189,
+			NumMessages:   191,
 			NumExtensions: 0,
 			NumServices:   11,
 		},

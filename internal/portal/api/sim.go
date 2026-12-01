@@ -18,6 +18,7 @@ import (
 	clientv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/client/v1"
 	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	"github.com/jlbyh2o/ezdr/internal/portal/store"
+	"github.com/jlbyh2o/ezdr/internal/replication"
 )
 
 // Sim simulates enrolled hosts for the development portal
@@ -44,6 +45,9 @@ type Sim struct {
 	// prefix.
 	stalled map[string]time.Duration
 	failing map[string]string
+	// replaced holds disks (datasets on the primary) recreated since their
+	// replicas were made: their pulls fail until the replica is set aside.
+	replaced map[string]bool
 }
 
 // SimOptions sets the simulation's pace.
@@ -93,7 +97,7 @@ func NewSim(d *Deps, opts SimOptions) *Sim {
 		snaps:   map[string]map[string][]simSnap{},
 		sources: map[string]simSource{},
 		pulls:   map[string][]*simPull{},
-		stalled: map[string]time.Duration{}, failing: map[string]string{},
+		stalled: map[string]time.Duration{}, failing: map[string]string{}, replaced: map[string]bool{},
 	}
 	if opts.StateFile != "" {
 		if b, err := os.ReadFile(opts.StateFile); err == nil {
@@ -160,6 +164,37 @@ func (s *Sim) Stall(planID string, age time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stalled[jobPrefix(planID)] = age
+}
+
+// ReplaceDisk makes a guest's disks look recreated on its host, as
+// restoring the guest from a backup would: their pulls fail with zrepl's
+// "no common snapshot" until the replicas are set aside. It returns the
+// datasets.
+func (s *Sim) ReplaceDisk(ctx context.Context, vmid uint32) ([]string, error) {
+	hosts, err := s.d.Store.ListHosts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var datasets []string
+	for _, h := range hosts {
+		inv, err := s.inventory(ctx, h.ID)
+		if err != nil {
+			continue
+		}
+		for _, g := range inv.Guests {
+			for _, d := range g.Disks {
+				if g.Vmid == vmid && d.ZfsDataset != "" {
+					datasets = append(datasets, d.ZfsDataset)
+				}
+			}
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, d := range datasets {
+		s.replaced[d] = true
+	}
+	return datasets, nil
 }
 
 // Fail makes the plan's replication report message as an error.
@@ -416,7 +451,7 @@ func jobPrefixOf(job string) string {
 // hold s.mu.
 func (s *Sim) finishPull(hostID string, p *simPull, src simSource) {
 	for _, dataset := range src.datasets {
-		if snap, ok := s.latest(src.hostID, dataset); ok {
+		if snap, ok := s.latest(src.hostID, dataset); ok && !s.replaced[dataset] {
 			s.addSnapshot(hostID, p.job.ReceiveDataset+"/"+dataset, snap)
 		}
 	}
@@ -434,6 +469,9 @@ func (s *Sim) jobStatus(hostID string, p *simPull, src simSource, now time.Time)
 	msg := s.failing[jobPrefixOf(p.job.Name)]
 	for i, dataset := range src.datasets {
 		ds := &clientv1.DatasetStatus{Dataset: dataset, State: "done", Error: msg}
+		if s.replaced[dataset] {
+			ds.State, ds.Error = "planning-error", "conflict: "+replication.NoCommonSnapshot
+		}
 		if snap, ok := s.latest(hostID, p.job.ReceiveDataset+"/"+dataset); ok {
 			ds.LatestSnapshot, ds.LatestSnapshotAt = snap.name, timestamppb.New(snap.at)
 		}
@@ -615,6 +653,28 @@ func (s *Sim) answer(ctx context.Context, hostID string, a *clientv1.Action) {
 				return slices.Contains(destroyed, d.Name)
 			})
 		})
+	}
+	if k, ok := a.Kind.(*clientv1.Action_ReplicaSetAside); ok {
+		from, to := k.ReplicaSetAside.Replica, k.ReplicaSetAside.NewName
+		s.mu.Lock()
+		if s.snaps[hostID] != nil {
+			s.snaps[hostID][to] = s.snaps[hostID][from]
+			delete(s.snaps[hostID], from)
+		}
+		for ds := range s.replaced {
+			if strings.HasSuffix(from, "/"+ds) {
+				delete(s.replaced, ds)
+			}
+		}
+		s.mu.Unlock()
+		s.editInventory(ctx, hostID, func(inv *inventoryv1.Inventory) {
+			for _, d := range inv.ZfsDatasets {
+				if d.Name == from {
+					d.Name = to
+				}
+			}
+		})
+		ack.Output = append(ack.Output, "renamed "+from+" to "+to)
 	}
 	select {
 	case <-ctx.Done():

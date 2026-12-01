@@ -275,6 +275,14 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	failing, missing := map[string]bool{}, map[string]bool{}
+	firing, err := e.Store.FiringAlerts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	alreadyFiring := map[string]bool{}
+	for _, a := range firing {
+		alreadyFiring[a.Key] = true
+	}
 	for _, p := range plans {
 		if p.State == store.PlanDraft {
 			continue
@@ -289,7 +297,7 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 			}})
 		}
 		if p.State == store.PlanActive || p.State == store.PlanPaused {
-			c, err := e.missingGuests(ctx, p, now, missing)
+			c, err := e.missingGuests(ctx, p, now, missing, alreadyFiring["missing:"+p.ID])
 			if err != nil {
 				return nil, err
 			}
@@ -397,9 +405,11 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 
 // missingGuests returns the "Protected guest missing" condition of a plan
 // whose applied guests have been missing from the primary's inventory for
-// missingGrace, or nil. It marks the missing guests in seen. See
+// missingGrace, or nil. It marks the missing guests in seen. If the alert
+// is already firing (from before a portal restart, which forgets when the
+// guests went missing), it keeps firing without a new grace period. See
 // docs/design/removed-guests.md, section 3.3.
-func (e *AlertEngine) missingGuests(ctx context.Context, p store.Plan, now time.Time, seen map[string]bool) (*condition, error) {
+func (e *AlertEngine) missingGuests(ctx context.Context, p store.Plan, now time.Time, seen map[string]bool, firing bool) (*condition, error) {
 	spec, err := decodeSpec(p.AppliedSpec)
 	if err != nil {
 		return nil, err
@@ -425,7 +435,10 @@ func (e *AlertEngine) missingGuests(ctx context.Context, p store.Plan, now time.
 		since, ok := e.missingSince[key]
 		if !ok {
 			since = now
-			e.missingSince[key] = now
+			if firing {
+				since = now.Add(-missingGrace)
+			}
+			e.missingSince[key] = since
 		}
 		if now.Sub(since) >= missingGrace {
 			gone = append(gone, strconv.FormatUint(uint64(g.Vmid), 10))

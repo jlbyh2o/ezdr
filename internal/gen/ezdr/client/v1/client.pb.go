@@ -195,6 +195,7 @@ type Action struct {
 	//	*Action_FailbackCheckGuest
 	//	*Action_DataScan
 	//	*Action_DataCleanup
+	//	*Action_ReplicaSetAside
 	Kind          isAction_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -460,6 +461,15 @@ func (x *Action) GetDataCleanup() *DataCleanup {
 	return nil
 }
 
+func (x *Action) GetReplicaSetAside() *ReplicaSetAside {
+	if x != nil {
+		if x, ok := x.Kind.(*Action_ReplicaSetAside); ok {
+			return x.ReplicaSetAside
+		}
+	}
+	return nil
+}
+
 type isAction_Kind interface {
 	isAction_Kind()
 }
@@ -560,6 +570,10 @@ type Action_DataCleanup struct {
 	DataCleanup *DataCleanup `protobuf:"bytes,25,opt,name=data_cleanup,json=dataCleanup,proto3,oneof"`
 }
 
+type Action_ReplicaSetAside struct {
+	ReplicaSetAside *ReplicaSetAside `protobuf:"bytes,26,opt,name=replica_set_aside,json=replicaSetAside,proto3,oneof"`
+}
+
 func (*Action_RefreshInventory) isAction_Kind() {}
 
 func (*Action_ZreplPreflight) isAction_Kind() {}
@@ -608,6 +622,65 @@ func (*Action_DataScan) isAction_Kind() {}
 
 func (*Action_DataCleanup) isAction_Kind() {}
 
+func (*Action_ReplicaSetAside) isAction_Kind() {}
+
+// ReplicaSetAside (DR host) renames a replica whose disk was replaced on
+// the primary, so the next pull replicates the disk in full to the original
+// path. Refused if the replica has clones or a storage or guest uses it.
+// See docs/design/removed-guests.md, section 4.2.
+type ReplicaSetAside struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Replica string                 `protobuf:"bytes,1,opt,name=replica,proto3" json:"replica,omitempty"`
+	// The new name, under the same parent.
+	NewName       string `protobuf:"bytes,2,opt,name=new_name,json=newName,proto3" json:"new_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplicaSetAside) Reset() {
+	*x = ReplicaSetAside{}
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplicaSetAside) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplicaSetAside) ProtoMessage() {}
+
+func (x *ReplicaSetAside) ProtoReflect() protoreflect.Message {
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplicaSetAside.ProtoReflect.Descriptor instead.
+func (*ReplicaSetAside) Descriptor() ([]byte, []int) {
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ReplicaSetAside) GetReplica() string {
+	if x != nil {
+		return x.Replica
+	}
+	return ""
+}
+
+func (x *ReplicaSetAside) GetNewName() string {
+	if x != nil {
+		return x.NewName
+	}
+	return ""
+}
+
 // DataScan (either host) reports what DataCleanup would remove, changing
 // nothing. See docs/design/cleanup.md.
 type DataScan struct {
@@ -622,7 +695,7 @@ type DataScan struct {
 
 func (x *DataScan) Reset() {
 	*x = DataScan{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[3]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +707,7 @@ func (x *DataScan) String() string {
 func (*DataScan) ProtoMessage() {}
 
 func (x *DataScan) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[3]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +720,7 @@ func (x *DataScan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataScan.ProtoReflect.Descriptor instead.
 func (*DataScan) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{3}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DataScan) GetTargets() []*DataTarget {
@@ -677,7 +750,7 @@ type DataCleanup struct {
 
 func (x *DataCleanup) Reset() {
 	*x = DataCleanup{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[4]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -689,7 +762,7 @@ func (x *DataCleanup) String() string {
 func (*DataCleanup) ProtoMessage() {}
 
 func (x *DataCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[4]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -702,7 +775,7 @@ func (x *DataCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataCleanup.ProtoReflect.Descriptor instead.
 func (*DataCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{4}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DataCleanup) GetTargets() []*DataTarget {
@@ -736,7 +809,7 @@ type DataTarget struct {
 
 func (x *DataTarget) Reset() {
 	*x = DataTarget{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[5]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +821,7 @@ func (x *DataTarget) String() string {
 func (*DataTarget) ProtoMessage() {}
 
 func (x *DataTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[5]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +834,7 @@ func (x *DataTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataTarget.ProtoReflect.Descriptor instead.
 func (*DataTarget) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{5}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DataTarget) GetDataset() string {
@@ -801,7 +874,7 @@ type DataScanResult struct {
 
 func (x *DataScanResult) Reset() {
 	*x = DataScanResult{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[6]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +886,7 @@ func (x *DataScanResult) String() string {
 func (*DataScanResult) ProtoMessage() {}
 
 func (x *DataScanResult) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[6]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +899,7 @@ func (x *DataScanResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataScanResult.ProtoReflect.Descriptor instead.
 func (*DataScanResult) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{6}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DataScanResult) GetDatasets() []*DatasetScan {
@@ -856,7 +929,7 @@ type DatasetScan struct {
 
 func (x *DatasetScan) Reset() {
 	*x = DatasetScan{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[7]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -868,7 +941,7 @@ func (x *DatasetScan) String() string {
 func (*DatasetScan) ProtoMessage() {}
 
 func (x *DatasetScan) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[7]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,7 +954,7 @@ func (x *DatasetScan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetScan.ProtoReflect.Descriptor instead.
 func (*DatasetScan) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{7}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DatasetScan) GetDataset() string {
@@ -955,7 +1028,7 @@ type FailbackReceive struct {
 
 func (x *FailbackReceive) Reset() {
 	*x = FailbackReceive{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[8]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -967,7 +1040,7 @@ func (x *FailbackReceive) String() string {
 func (*FailbackReceive) ProtoMessage() {}
 
 func (x *FailbackReceive) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[8]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -980,7 +1053,7 @@ func (x *FailbackReceive) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackReceive.ProtoReflect.Descriptor instead.
 func (*FailbackReceive) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{8}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *FailbackReceive) GetPlanId() string {
@@ -1041,7 +1114,7 @@ type FailbackTarget struct {
 
 func (x *FailbackTarget) Reset() {
 	*x = FailbackTarget{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[9]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1053,7 +1126,7 @@ func (x *FailbackTarget) String() string {
 func (*FailbackTarget) ProtoMessage() {}
 
 func (x *FailbackTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[9]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1066,7 +1139,7 @@ func (x *FailbackTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackTarget.ProtoReflect.Descriptor instead.
 func (*FailbackTarget) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{9}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *FailbackTarget) GetDataset() string {
@@ -1106,7 +1179,7 @@ type FailbackSend struct {
 
 func (x *FailbackSend) Reset() {
 	*x = FailbackSend{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[10]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1191,7 @@ func (x *FailbackSend) String() string {
 func (*FailbackSend) ProtoMessage() {}
 
 func (x *FailbackSend) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[10]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1131,7 +1204,7 @@ func (x *FailbackSend) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackSend.ProtoReflect.Descriptor instead.
 func (*FailbackSend) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{10}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *FailbackSend) GetPlanId() string {
@@ -1178,7 +1251,7 @@ type FailbackSource struct {
 
 func (x *FailbackSource) Reset() {
 	*x = FailbackSource{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[11]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1190,7 +1263,7 @@ func (x *FailbackSource) String() string {
 func (*FailbackSource) ProtoMessage() {}
 
 func (x *FailbackSource) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[11]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,7 +1276,7 @@ func (x *FailbackSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackSource.ProtoReflect.Descriptor instead.
 func (*FailbackSource) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{11}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FailbackSource) GetReplica() string {
@@ -1257,7 +1330,7 @@ type FailbackCleanup struct {
 
 func (x *FailbackCleanup) Reset() {
 	*x = FailbackCleanup{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[12]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1269,7 +1342,7 @@ func (x *FailbackCleanup) String() string {
 func (*FailbackCleanup) ProtoMessage() {}
 
 func (x *FailbackCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[12]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1282,7 +1355,7 @@ func (x *FailbackCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackCleanup.ProtoReflect.Descriptor instead.
 func (*FailbackCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{12}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *FailbackCleanup) GetPlanId() string {
@@ -1317,7 +1390,7 @@ type FailbackCheckGuest struct {
 
 func (x *FailbackCheckGuest) Reset() {
 	*x = FailbackCheckGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[13]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1402,7 @@ func (x *FailbackCheckGuest) String() string {
 func (*FailbackCheckGuest) ProtoMessage() {}
 
 func (x *FailbackCheckGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[13]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,7 +1415,7 @@ func (x *FailbackCheckGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackCheckGuest.ProtoReflect.Descriptor instead.
 func (*FailbackCheckGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{13}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FailbackCheckGuest) GetVmid() uint32 {
@@ -1362,7 +1435,7 @@ type FailbackTransfer struct {
 
 func (x *FailbackTransfer) Reset() {
 	*x = FailbackTransfer{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[14]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1374,7 +1447,7 @@ func (x *FailbackTransfer) String() string {
 func (*FailbackTransfer) ProtoMessage() {}
 
 func (x *FailbackTransfer) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[14]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1387,7 +1460,7 @@ func (x *FailbackTransfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailbackTransfer.ProtoReflect.Descriptor instead.
 func (*FailbackTransfer) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{14}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *FailbackTransfer) GetDatasets() []*DatasetTransfer {
@@ -1409,7 +1482,7 @@ type DatasetTransfer struct {
 
 func (x *DatasetTransfer) Reset() {
 	*x = DatasetTransfer{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[15]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1421,7 +1494,7 @@ func (x *DatasetTransfer) String() string {
 func (*DatasetTransfer) ProtoMessage() {}
 
 func (x *DatasetTransfer) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[15]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1434,7 +1507,7 @@ func (x *DatasetTransfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetTransfer.ProtoReflect.Descriptor instead.
 func (*DatasetTransfer) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{15}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DatasetTransfer) GetDataset() string {
@@ -1464,7 +1537,7 @@ type FailoverStopGuests struct {
 
 func (x *FailoverStopGuests) Reset() {
 	*x = FailoverStopGuests{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[16]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1549,7 @@ func (x *FailoverStopGuests) String() string {
 func (*FailoverStopGuests) ProtoMessage() {}
 
 func (x *FailoverStopGuests) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[16]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1562,7 @@ func (x *FailoverStopGuests) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverStopGuests.ProtoReflect.Descriptor instead.
 func (*FailoverStopGuests) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{16}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FailoverStopGuests) GetPlanId() string {
@@ -1525,7 +1598,7 @@ type FailoverSnapshot struct {
 
 func (x *FailoverSnapshot) Reset() {
 	*x = FailoverSnapshot{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[17]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1537,7 +1610,7 @@ func (x *FailoverSnapshot) String() string {
 func (*FailoverSnapshot) ProtoMessage() {}
 
 func (x *FailoverSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[17]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1550,7 +1623,7 @@ func (x *FailoverSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverSnapshot.ProtoReflect.Descriptor instead.
 func (*FailoverSnapshot) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{17}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *FailoverSnapshot) GetDatasets() []string {
@@ -1577,7 +1650,7 @@ type FailoverReplicate struct {
 
 func (x *FailoverReplicate) Reset() {
 	*x = FailoverReplicate{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[18]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1662,7 @@ func (x *FailoverReplicate) String() string {
 func (*FailoverReplicate) ProtoMessage() {}
 
 func (x *FailoverReplicate) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[18]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1675,7 @@ func (x *FailoverReplicate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverReplicate.ProtoReflect.Descriptor instead.
 func (*FailoverReplicate) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{18}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *FailoverReplicate) GetPullJobs() []string {
@@ -1625,7 +1698,7 @@ type FailoverPrepare struct {
 
 func (x *FailoverPrepare) Reset() {
 	*x = FailoverPrepare{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[19]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1637,7 +1710,7 @@ func (x *FailoverPrepare) String() string {
 func (*FailoverPrepare) ProtoMessage() {}
 
 func (x *FailoverPrepare) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[19]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1650,7 +1723,7 @@ func (x *FailoverPrepare) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverPrepare.ProtoReflect.Descriptor instead.
 func (*FailoverPrepare) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{19}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *FailoverPrepare) GetPlanId() string {
@@ -1677,7 +1750,7 @@ type FailoverStartGuest struct {
 
 func (x *FailoverStartGuest) Reset() {
 	*x = FailoverStartGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[20]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1689,7 +1762,7 @@ func (x *FailoverStartGuest) String() string {
 func (*FailoverStartGuest) ProtoMessage() {}
 
 func (x *FailoverStartGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[20]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1702,7 +1775,7 @@ func (x *FailoverStartGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverStartGuest.ProtoReflect.Descriptor instead.
 func (*FailoverStartGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{20}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FailoverStartGuest) GetPlanId() string {
@@ -1732,7 +1805,7 @@ type FailoverUnlockGuests struct {
 
 func (x *FailoverUnlockGuests) Reset() {
 	*x = FailoverUnlockGuests{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[21]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1744,7 +1817,7 @@ func (x *FailoverUnlockGuests) String() string {
 func (*FailoverUnlockGuests) ProtoMessage() {}
 
 func (x *FailoverUnlockGuests) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[21]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1757,7 +1830,7 @@ func (x *FailoverUnlockGuests) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverUnlockGuests.ProtoReflect.Descriptor instead.
 func (*FailoverUnlockGuests) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{21}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *FailoverUnlockGuests) GetVmids() []uint32 {
@@ -1784,7 +1857,7 @@ type FailoverCheckGuest struct {
 
 func (x *FailoverCheckGuest) Reset() {
 	*x = FailoverCheckGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[22]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1796,7 +1869,7 @@ func (x *FailoverCheckGuest) String() string {
 func (*FailoverCheckGuest) ProtoMessage() {}
 
 func (x *FailoverCheckGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[22]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1809,7 +1882,7 @@ func (x *FailoverCheckGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverCheckGuest.ProtoReflect.Descriptor instead.
 func (*FailoverCheckGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{22}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FailoverCheckGuest) GetPlanId() string {
@@ -1839,7 +1912,7 @@ type TestOptions struct {
 
 func (x *TestOptions) Reset() {
 	*x = TestOptions{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[23]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1851,7 +1924,7 @@ func (x *TestOptions) String() string {
 func (*TestOptions) ProtoMessage() {}
 
 func (x *TestOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[23]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1864,7 +1937,7 @@ func (x *TestOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestOptions.ProtoReflect.Descriptor instead.
 func (*TestOptions) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{23}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TestOptions) GetReplicas() []string {
@@ -1891,7 +1964,7 @@ type TestOptionsResult struct {
 
 func (x *TestOptionsResult) Reset() {
 	*x = TestOptionsResult{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[24]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1903,7 +1976,7 @@ func (x *TestOptionsResult) String() string {
 func (*TestOptionsResult) ProtoMessage() {}
 
 func (x *TestOptionsResult) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[24]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1916,7 +1989,7 @@ func (x *TestOptionsResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestOptionsResult.ProtoReflect.Descriptor instead.
 func (*TestOptionsResult) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{24}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TestOptionsResult) GetReplicas() []*ReplicaSnapshots {
@@ -1946,7 +2019,7 @@ type ReplicaSnapshots struct {
 
 func (x *ReplicaSnapshots) Reset() {
 	*x = ReplicaSnapshots{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[25]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1958,7 +2031,7 @@ func (x *ReplicaSnapshots) String() string {
 func (*ReplicaSnapshots) ProtoMessage() {}
 
 func (x *ReplicaSnapshots) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[25]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1971,7 +2044,7 @@ func (x *ReplicaSnapshots) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplicaSnapshots.ProtoReflect.Descriptor instead.
 func (*ReplicaSnapshots) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{25}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ReplicaSnapshots) GetReplica() string {
@@ -2005,7 +2078,7 @@ type TestSnapshot struct {
 
 func (x *TestSnapshot) Reset() {
 	*x = TestSnapshot{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[26]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2017,7 +2090,7 @@ func (x *TestSnapshot) String() string {
 func (*TestSnapshot) ProtoMessage() {}
 
 func (x *TestSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[26]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2030,7 +2103,7 @@ func (x *TestSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestSnapshot.ProtoReflect.Descriptor instead.
 func (*TestSnapshot) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{26}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *TestSnapshot) GetName() string {
@@ -2061,7 +2134,7 @@ type TestGuest struct {
 
 func (x *TestGuest) Reset() {
 	*x = TestGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[27]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2146,7 @@ func (x *TestGuest) String() string {
 func (*TestGuest) ProtoMessage() {}
 
 func (x *TestGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[27]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2159,7 @@ func (x *TestGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestGuest.ProtoReflect.Descriptor instead.
 func (*TestGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{27}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *TestGuest) GetVmid() uint32 {
@@ -2133,7 +2206,7 @@ type TestDisk struct {
 
 func (x *TestDisk) Reset() {
 	*x = TestDisk{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[28]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2145,7 +2218,7 @@ func (x *TestDisk) String() string {
 func (*TestDisk) ProtoMessage() {}
 
 func (x *TestDisk) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[28]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2158,7 +2231,7 @@ func (x *TestDisk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestDisk.ProtoReflect.Descriptor instead.
 func (*TestDisk) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{28}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *TestDisk) GetVolume() string {
@@ -2198,7 +2271,7 @@ type TestPrepare struct {
 
 func (x *TestPrepare) Reset() {
 	*x = TestPrepare{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[29]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2210,7 +2283,7 @@ func (x *TestPrepare) String() string {
 func (*TestPrepare) ProtoMessage() {}
 
 func (x *TestPrepare) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[29]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2223,7 +2296,7 @@ func (x *TestPrepare) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestPrepare.ProtoReflect.Descriptor instead.
 func (*TestPrepare) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{29}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *TestPrepare) GetPlanId() string {
@@ -2279,7 +2352,7 @@ type TestStartGuest struct {
 
 func (x *TestStartGuest) Reset() {
 	*x = TestStartGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[30]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2291,7 +2364,7 @@ func (x *TestStartGuest) String() string {
 func (*TestStartGuest) ProtoMessage() {}
 
 func (x *TestStartGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[30]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2304,7 +2377,7 @@ func (x *TestStartGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestStartGuest.ProtoReflect.Descriptor instead.
 func (*TestStartGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{30}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *TestStartGuest) GetTestId() string {
@@ -2339,7 +2412,7 @@ type TestCheckGuest struct {
 
 func (x *TestCheckGuest) Reset() {
 	*x = TestCheckGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[31]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2351,7 +2424,7 @@ func (x *TestCheckGuest) String() string {
 func (*TestCheckGuest) ProtoMessage() {}
 
 func (x *TestCheckGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[31]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2364,7 +2437,7 @@ func (x *TestCheckGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestCheckGuest.ProtoReflect.Descriptor instead.
 func (*TestCheckGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{31}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *TestCheckGuest) GetTestId() string {
@@ -2401,7 +2474,7 @@ type TestGuestCheck struct {
 
 func (x *TestGuestCheck) Reset() {
 	*x = TestGuestCheck{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[32]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2413,7 +2486,7 @@ func (x *TestGuestCheck) String() string {
 func (*TestGuestCheck) ProtoMessage() {}
 
 func (x *TestGuestCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[32]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2426,7 +2499,7 @@ func (x *TestGuestCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestGuestCheck.ProtoReflect.Descriptor instead.
 func (*TestGuestCheck) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{32}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *TestGuestCheck) GetRunning() bool {
@@ -2462,7 +2535,7 @@ type TestCleanup struct {
 
 func (x *TestCleanup) Reset() {
 	*x = TestCleanup{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[33]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2474,7 +2547,7 @@ func (x *TestCleanup) String() string {
 func (*TestCleanup) ProtoMessage() {}
 
 func (x *TestCleanup) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[33]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2487,7 +2560,7 @@ func (x *TestCleanup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestCleanup.ProtoReflect.Descriptor instead.
 func (*TestCleanup) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{33}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *TestCleanup) GetTestId() string {
@@ -2517,7 +2590,7 @@ type ZreplPreflight struct {
 
 func (x *ZreplPreflight) Reset() {
 	*x = ZreplPreflight{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[34]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2529,7 +2602,7 @@ func (x *ZreplPreflight) String() string {
 func (*ZreplPreflight) ProtoMessage() {}
 
 func (x *ZreplPreflight) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[34]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2542,7 +2615,7 @@ func (x *ZreplPreflight) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplPreflight.ProtoReflect.Descriptor instead.
 func (*ZreplPreflight) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{34}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ZreplPreflight) GetDatasets() []string {
@@ -2573,7 +2646,7 @@ type ZreplPreflightResult struct {
 
 func (x *ZreplPreflightResult) Reset() {
 	*x = ZreplPreflightResult{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[35]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2585,7 +2658,7 @@ func (x *ZreplPreflightResult) String() string {
 func (*ZreplPreflightResult) ProtoMessage() {}
 
 func (x *ZreplPreflightResult) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[35]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2598,7 +2671,7 @@ func (x *ZreplPreflightResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplPreflightResult.ProtoReflect.Descriptor instead.
 func (*ZreplPreflightResult) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{35}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ZreplPreflightResult) GetZreplVersion() string {
@@ -2644,7 +2717,7 @@ type DatasetSnapshots struct {
 
 func (x *DatasetSnapshots) Reset() {
 	*x = DatasetSnapshots{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[36]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2656,7 +2729,7 @@ func (x *DatasetSnapshots) String() string {
 func (*DatasetSnapshots) ProtoMessage() {}
 
 func (x *DatasetSnapshots) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[36]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2669,7 +2742,7 @@ func (x *DatasetSnapshots) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetSnapshots.ProtoReflect.Descriptor instead.
 func (*DatasetSnapshots) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{36}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DatasetSnapshots) GetDataset() string {
@@ -2721,7 +2794,7 @@ type SnapshotInfo struct {
 
 func (x *SnapshotInfo) Reset() {
 	*x = SnapshotInfo{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[37]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2733,7 +2806,7 @@ func (x *SnapshotInfo) String() string {
 func (*SnapshotInfo) ProtoMessage() {}
 
 func (x *SnapshotInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[37]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2746,7 +2819,7 @@ func (x *SnapshotInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotInfo.ProtoReflect.Descriptor instead.
 func (*SnapshotInfo) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{37}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SnapshotInfo) GetName() string {
@@ -2787,7 +2860,7 @@ type ZreplUpgrade struct {
 
 func (x *ZreplUpgrade) Reset() {
 	*x = ZreplUpgrade{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[38]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2799,7 +2872,7 @@ func (x *ZreplUpgrade) String() string {
 func (*ZreplUpgrade) ProtoMessage() {}
 
 func (x *ZreplUpgrade) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[38]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2812,7 +2885,7 @@ func (x *ZreplUpgrade) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplUpgrade.ProtoReflect.Descriptor instead.
 func (*ZreplUpgrade) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{38}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{39}
 }
 
 // ZreplRemoveJobs removes hand-written jobs from the main zrepl
@@ -2829,7 +2902,7 @@ type ZreplRemoveJobs struct {
 
 func (x *ZreplRemoveJobs) Reset() {
 	*x = ZreplRemoveJobs{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[39]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2841,7 +2914,7 @@ func (x *ZreplRemoveJobs) String() string {
 func (*ZreplRemoveJobs) ProtoMessage() {}
 
 func (x *ZreplRemoveJobs) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[39]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2854,7 +2927,7 @@ func (x *ZreplRemoveJobs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplRemoveJobs.ProtoReflect.Descriptor instead.
 func (*ZreplRemoveJobs) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{39}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ZreplRemoveJobs) GetJobs() []string {
@@ -2882,7 +2955,7 @@ type ZreplRestoreConfig struct {
 
 func (x *ZreplRestoreConfig) Reset() {
 	*x = ZreplRestoreConfig{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[40]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2894,7 +2967,7 @@ func (x *ZreplRestoreConfig) String() string {
 func (*ZreplRestoreConfig) ProtoMessage() {}
 
 func (x *ZreplRestoreConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[40]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2907,7 +2980,7 @@ func (x *ZreplRestoreConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplRestoreConfig.ProtoReflect.Descriptor instead.
 func (*ZreplRestoreConfig) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{40}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ZreplRestoreConfig) GetBackup() string {
@@ -2927,7 +3000,7 @@ type ZreplReleaseJobs struct {
 
 func (x *ZreplReleaseJobs) Reset() {
 	*x = ZreplReleaseJobs{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[41]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2939,7 +3012,7 @@ func (x *ZreplReleaseJobs) String() string {
 func (*ZreplReleaseJobs) ProtoMessage() {}
 
 func (x *ZreplReleaseJobs) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[41]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2952,7 +3025,7 @@ func (x *ZreplReleaseJobs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZreplReleaseJobs.ProtoReflect.Descriptor instead.
 func (*ZreplReleaseJobs) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{41}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ZreplReleaseJobs) GetJobs() []string {
@@ -2971,7 +3044,7 @@ type RefreshInventory struct {
 
 func (x *RefreshInventory) Reset() {
 	*x = RefreshInventory{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[42]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2983,7 +3056,7 @@ func (x *RefreshInventory) String() string {
 func (*RefreshInventory) ProtoMessage() {}
 
 func (x *RefreshInventory) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[42]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2996,7 +3069,7 @@ func (x *RefreshInventory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshInventory.ProtoReflect.Descriptor instead.
 func (*RefreshInventory) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{42}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{43}
 }
 
 type Heartbeat struct {
@@ -3007,7 +3080,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[43]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3019,7 +3092,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[43]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3032,7 +3105,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{43}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{44}
 }
 
 // DesiredState is the full configuration the host should have.
@@ -3064,7 +3137,7 @@ type DesiredState struct {
 
 func (x *DesiredState) Reset() {
 	*x = DesiredState{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[44]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3076,7 +3149,7 @@ func (x *DesiredState) String() string {
 func (*DesiredState) ProtoMessage() {}
 
 func (x *DesiredState) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[44]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3089,7 +3162,7 @@ func (x *DesiredState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesiredState.ProtoReflect.Descriptor instead.
 func (*DesiredState) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{44}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *DesiredState) GetGeneration() uint64 {
@@ -3166,7 +3239,7 @@ type PlanRecovery struct {
 
 func (x *PlanRecovery) Reset() {
 	*x = PlanRecovery{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[45]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3178,7 +3251,7 @@ func (x *PlanRecovery) String() string {
 func (*PlanRecovery) ProtoMessage() {}
 
 func (x *PlanRecovery) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[45]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3191,7 +3264,7 @@ func (x *PlanRecovery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanRecovery.ProtoReflect.Descriptor instead.
 func (*PlanRecovery) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{45}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *PlanRecovery) GetPlanId() string {
@@ -3266,7 +3339,7 @@ type RecoveryStorage struct {
 
 func (x *RecoveryStorage) Reset() {
 	*x = RecoveryStorage{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[46]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3278,7 +3351,7 @@ func (x *RecoveryStorage) String() string {
 func (*RecoveryStorage) ProtoMessage() {}
 
 func (x *RecoveryStorage) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[46]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3291,7 +3364,7 @@ func (x *RecoveryStorage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecoveryStorage.ProtoReflect.Descriptor instead.
 func (*RecoveryStorage) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{46}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *RecoveryStorage) GetSourceStorage() string {
@@ -3332,7 +3405,7 @@ type RecoveryBridge struct {
 
 func (x *RecoveryBridge) Reset() {
 	*x = RecoveryBridge{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[47]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3344,7 +3417,7 @@ func (x *RecoveryBridge) String() string {
 func (*RecoveryBridge) ProtoMessage() {}
 
 func (x *RecoveryBridge) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[47]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3357,7 +3430,7 @@ func (x *RecoveryBridge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecoveryBridge.ProtoReflect.Descriptor instead.
 func (*RecoveryBridge) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{47}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RecoveryBridge) GetSourceBridge() string {
@@ -3385,7 +3458,7 @@ type RecoveryGuest struct {
 
 func (x *RecoveryGuest) Reset() {
 	*x = RecoveryGuest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[48]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +3470,7 @@ func (x *RecoveryGuest) String() string {
 func (*RecoveryGuest) ProtoMessage() {}
 
 func (x *RecoveryGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[48]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3410,7 +3483,7 @@ func (x *RecoveryGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecoveryGuest.ProtoReflect.Descriptor instead.
 func (*RecoveryGuest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{48}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *RecoveryGuest) GetVmid() uint32 {
@@ -3447,7 +3520,7 @@ type RecoveryDnsRecord struct {
 
 func (x *RecoveryDnsRecord) Reset() {
 	*x = RecoveryDnsRecord{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[49]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3459,7 +3532,7 @@ func (x *RecoveryDnsRecord) String() string {
 func (*RecoveryDnsRecord) ProtoMessage() {}
 
 func (x *RecoveryDnsRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[49]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3472,7 +3545,7 @@ func (x *RecoveryDnsRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecoveryDnsRecord.ProtoReflect.Descriptor instead.
 func (*RecoveryDnsRecord) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{49}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *RecoveryDnsRecord) GetVmid() uint32 {
@@ -3516,7 +3589,7 @@ type LockedGuests struct {
 
 func (x *LockedGuests) Reset() {
 	*x = LockedGuests{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[50]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3528,7 +3601,7 @@ func (x *LockedGuests) String() string {
 func (*LockedGuests) ProtoMessage() {}
 
 func (x *LockedGuests) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[50]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3541,7 +3614,7 @@ func (x *LockedGuests) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockedGuests.ProtoReflect.Descriptor instead.
 func (*LockedGuests) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{50}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *LockedGuests) GetPlanId() string {
@@ -3579,7 +3652,7 @@ type PlanGuestConfigs struct {
 
 func (x *PlanGuestConfigs) Reset() {
 	*x = PlanGuestConfigs{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[51]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3591,7 +3664,7 @@ func (x *PlanGuestConfigs) String() string {
 func (*PlanGuestConfigs) ProtoMessage() {}
 
 func (x *PlanGuestConfigs) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[51]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3604,7 +3677,7 @@ func (x *PlanGuestConfigs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanGuestConfigs.ProtoReflect.Descriptor instead.
 func (*PlanGuestConfigs) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{51}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *PlanGuestConfigs) GetPlanId() string {
@@ -3651,7 +3724,7 @@ type GuestConfig struct {
 
 func (x *GuestConfig) Reset() {
 	*x = GuestConfig{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[52]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3663,7 +3736,7 @@ func (x *GuestConfig) String() string {
 func (*GuestConfig) ProtoMessage() {}
 
 func (x *GuestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[52]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3676,7 +3749,7 @@ func (x *GuestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuestConfig.ProtoReflect.Descriptor instead.
 func (*GuestConfig) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{52}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GuestConfig) GetVmid() uint32 {
@@ -3725,7 +3798,7 @@ type SiteTunnel struct {
 
 func (x *SiteTunnel) Reset() {
 	*x = SiteTunnel{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[53]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3737,7 +3810,7 @@ func (x *SiteTunnel) String() string {
 func (*SiteTunnel) ProtoMessage() {}
 
 func (x *SiteTunnel) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[53]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3750,7 +3823,7 @@ func (x *SiteTunnel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteTunnel.ProtoReflect.Descriptor instead.
 func (*SiteTunnel) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{53}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SiteTunnel) GetAddress() string {
@@ -3797,7 +3870,7 @@ type SitePeer struct {
 
 func (x *SitePeer) Reset() {
 	*x = SitePeer{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[54]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3809,7 +3882,7 @@ func (x *SitePeer) String() string {
 func (*SitePeer) ProtoMessage() {}
 
 func (x *SitePeer) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[54]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3822,7 +3895,7 @@ func (x *SitePeer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SitePeer.ProtoReflect.Descriptor instead.
 func (*SitePeer) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{54}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SitePeer) GetPublicKey() []byte {
@@ -3866,7 +3939,7 @@ type Zrepl struct {
 
 func (x *Zrepl) Reset() {
 	*x = Zrepl{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[55]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3878,7 +3951,7 @@ func (x *Zrepl) String() string {
 func (*Zrepl) ProtoMessage() {}
 
 func (x *Zrepl) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[55]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3891,7 +3964,7 @@ func (x *Zrepl) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Zrepl.ProtoReflect.Descriptor instead.
 func (*Zrepl) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{55}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *Zrepl) GetSourceJobs() []*SourceJob {
@@ -3921,7 +3994,7 @@ type Peer struct {
 
 func (x *Peer) Reset() {
 	*x = Peer{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[56]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3933,7 +4006,7 @@ func (x *Peer) String() string {
 func (*Peer) ProtoMessage() {}
 
 func (x *Peer) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[56]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3946,7 +4019,7 @@ func (x *Peer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Peer.ProtoReflect.Descriptor instead.
 func (*Peer) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{56}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *Peer) GetName() string {
@@ -3985,7 +4058,7 @@ type SourceJob struct {
 
 func (x *SourceJob) Reset() {
 	*x = SourceJob{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[57]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3997,7 +4070,7 @@ func (x *SourceJob) String() string {
 func (*SourceJob) ProtoMessage() {}
 
 func (x *SourceJob) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[57]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4010,7 +4083,7 @@ func (x *SourceJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceJob.ProtoReflect.Descriptor instead.
 func (*SourceJob) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{57}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *SourceJob) GetName() string {
@@ -4087,7 +4160,7 @@ type PullJob struct {
 
 func (x *PullJob) Reset() {
 	*x = PullJob{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[58]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4099,7 +4172,7 @@ func (x *PullJob) String() string {
 func (*PullJob) ProtoMessage() {}
 
 func (x *PullJob) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[58]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4112,7 +4185,7 @@ func (x *PullJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullJob.ProtoReflect.Descriptor instead.
 func (*PullJob) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{58}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *PullJob) GetName() string {
@@ -4182,7 +4255,7 @@ type RetentionTier struct {
 
 func (x *RetentionTier) Reset() {
 	*x = RetentionTier{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[59]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4194,7 +4267,7 @@ func (x *RetentionTier) String() string {
 func (*RetentionTier) ProtoMessage() {}
 
 func (x *RetentionTier) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[59]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4207,7 +4280,7 @@ func (x *RetentionTier) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetentionTier.ProtoReflect.Descriptor instead.
 func (*RetentionTier) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{59}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *RetentionTier) GetCount() uint32 {
@@ -4256,7 +4329,7 @@ type ReportStatusRequest struct {
 
 func (x *ReportStatusRequest) Reset() {
 	*x = ReportStatusRequest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[60]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4268,7 +4341,7 @@ func (x *ReportStatusRequest) String() string {
 func (*ReportStatusRequest) ProtoMessage() {}
 
 func (x *ReportStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[60]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4281,7 +4354,7 @@ func (x *ReportStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportStatusRequest.ProtoReflect.Descriptor instead.
 func (*ReportStatusRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{60}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ReportStatusRequest) GetClientVersion() string {
@@ -4353,7 +4426,7 @@ type BreakGlassFailover struct {
 
 func (x *BreakGlassFailover) Reset() {
 	*x = BreakGlassFailover{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[61]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4365,7 +4438,7 @@ func (x *BreakGlassFailover) String() string {
 func (*BreakGlassFailover) ProtoMessage() {}
 
 func (x *BreakGlassFailover) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[61]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4378,7 +4451,7 @@ func (x *BreakGlassFailover) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BreakGlassFailover.ProtoReflect.Descriptor instead.
 func (*BreakGlassFailover) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{61}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *BreakGlassFailover) GetPlanId() string {
@@ -4417,7 +4490,7 @@ type ReportStatusResponse struct {
 
 func (x *ReportStatusResponse) Reset() {
 	*x = ReportStatusResponse{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[62]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4429,7 +4502,7 @@ func (x *ReportStatusResponse) String() string {
 func (*ReportStatusResponse) ProtoMessage() {}
 
 func (x *ReportStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[62]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4442,7 +4515,7 @@ func (x *ReportStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportStatusResponse.ProtoReflect.Descriptor instead.
 func (*ReportStatusResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{62}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{63}
 }
 
 type ReportInventoryRequest struct {
@@ -4454,7 +4527,7 @@ type ReportInventoryRequest struct {
 
 func (x *ReportInventoryRequest) Reset() {
 	*x = ReportInventoryRequest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[63]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4466,7 +4539,7 @@ func (x *ReportInventoryRequest) String() string {
 func (*ReportInventoryRequest) ProtoMessage() {}
 
 func (x *ReportInventoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[63]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4479,7 +4552,7 @@ func (x *ReportInventoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportInventoryRequest.ProtoReflect.Descriptor instead.
 func (*ReportInventoryRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{63}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ReportInventoryRequest) GetInventory() *v1.Inventory {
@@ -4497,7 +4570,7 @@ type ReportInventoryResponse struct {
 
 func (x *ReportInventoryResponse) Reset() {
 	*x = ReportInventoryResponse{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[64]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4509,7 +4582,7 @@ func (x *ReportInventoryResponse) String() string {
 func (*ReportInventoryResponse) ProtoMessage() {}
 
 func (x *ReportInventoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[64]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4522,7 +4595,7 @@ func (x *ReportInventoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportInventoryResponse.ProtoReflect.Descriptor instead.
 func (*ReportInventoryResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{64}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{65}
 }
 
 type AckActionRequest struct {
@@ -4546,7 +4619,7 @@ type AckActionRequest struct {
 
 func (x *AckActionRequest) Reset() {
 	*x = AckActionRequest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[65]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4558,7 +4631,7 @@ func (x *AckActionRequest) String() string {
 func (*AckActionRequest) ProtoMessage() {}
 
 func (x *AckActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[65]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4571,7 +4644,7 @@ func (x *AckActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckActionRequest.ProtoReflect.Descriptor instead.
 func (*AckActionRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{65}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *AckActionRequest) GetActionId() string {
@@ -4645,7 +4718,7 @@ type AckActionResponse struct {
 
 func (x *AckActionResponse) Reset() {
 	*x = AckActionResponse{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[66]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4657,7 +4730,7 @@ func (x *AckActionResponse) String() string {
 func (*AckActionResponse) ProtoMessage() {}
 
 func (x *AckActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[66]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4670,7 +4743,7 @@ func (x *AckActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckActionResponse.ProtoReflect.Descriptor instead.
 func (*AckActionResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{66}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{67}
 }
 
 type ReportReplicationRequest struct {
@@ -4685,7 +4758,7 @@ type ReportReplicationRequest struct {
 
 func (x *ReportReplicationRequest) Reset() {
 	*x = ReportReplicationRequest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[67]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4697,7 +4770,7 @@ func (x *ReportReplicationRequest) String() string {
 func (*ReportReplicationRequest) ProtoMessage() {}
 
 func (x *ReportReplicationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[67]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4710,7 +4783,7 @@ func (x *ReportReplicationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportReplicationRequest.ProtoReflect.Descriptor instead.
 func (*ReportReplicationRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{67}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ReportReplicationRequest) GetCollectedAt() *timestamppb.Timestamp {
@@ -4742,7 +4815,7 @@ type ReportReplicationResponse struct {
 
 func (x *ReportReplicationResponse) Reset() {
 	*x = ReportReplicationResponse{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[68]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4754,7 +4827,7 @@ func (x *ReportReplicationResponse) String() string {
 func (*ReportReplicationResponse) ProtoMessage() {}
 
 func (x *ReportReplicationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[68]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4767,7 +4840,7 @@ func (x *ReportReplicationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportReplicationResponse.ProtoReflect.Descriptor instead.
 func (*ReportReplicationResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{68}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{69}
 }
 
 type ReportGuestConfigsRequest struct {
@@ -4779,7 +4852,7 @@ type ReportGuestConfigsRequest struct {
 
 func (x *ReportGuestConfigsRequest) Reset() {
 	*x = ReportGuestConfigsRequest{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[69]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4791,7 +4864,7 @@ func (x *ReportGuestConfigsRequest) String() string {
 func (*ReportGuestConfigsRequest) ProtoMessage() {}
 
 func (x *ReportGuestConfigsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[69]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4804,7 +4877,7 @@ func (x *ReportGuestConfigsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportGuestConfigsRequest.ProtoReflect.Descriptor instead.
 func (*ReportGuestConfigsRequest) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{69}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *ReportGuestConfigsRequest) GetGuests() []*GuestConfig {
@@ -4822,7 +4895,7 @@ type ReportGuestConfigsResponse struct {
 
 func (x *ReportGuestConfigsResponse) Reset() {
 	*x = ReportGuestConfigsResponse{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[70]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4834,7 +4907,7 @@ func (x *ReportGuestConfigsResponse) String() string {
 func (*ReportGuestConfigsResponse) ProtoMessage() {}
 
 func (x *ReportGuestConfigsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[70]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4847,7 +4920,7 @@ func (x *ReportGuestConfigsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportGuestConfigsResponse.ProtoReflect.Descriptor instead.
 func (*ReportGuestConfigsResponse) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{70}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{71}
 }
 
 // JobStatus is one of EZDR's zrepl jobs, from `zrepl status`.
@@ -4871,7 +4944,7 @@ type JobStatus struct {
 
 func (x *JobStatus) Reset() {
 	*x = JobStatus{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[71]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4883,7 +4956,7 @@ func (x *JobStatus) String() string {
 func (*JobStatus) ProtoMessage() {}
 
 func (x *JobStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[71]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4896,7 +4969,7 @@ func (x *JobStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobStatus.ProtoReflect.Descriptor instead.
 func (*JobStatus) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{71}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *JobStatus) GetName() string {
@@ -4969,7 +5042,7 @@ type DatasetStatus struct {
 
 func (x *DatasetStatus) Reset() {
 	*x = DatasetStatus{}
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[72]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4981,7 +5054,7 @@ func (x *DatasetStatus) String() string {
 func (*DatasetStatus) ProtoMessage() {}
 
 func (x *DatasetStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_ezdr_client_v1_client_proto_msgTypes[72]
+	mi := &file_ezdr_client_v1_client_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4994,7 +5067,7 @@ func (x *DatasetStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetStatus.ProtoReflect.Descriptor instead.
 func (*DatasetStatus) Descriptor() ([]byte, []int) {
-	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{72}
+	return file_ezdr_client_v1_client_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *DatasetStatus) GetDataset() string {
@@ -5064,7 +5137,7 @@ const file_ezdr_client_v1_client_proto_rawDesc = "" +
 	"\theartbeat\x18\x01 \x01(\v2\x19.ezdr.client.v1.HeartbeatH\x00R\theartbeat\x12C\n" +
 	"\rdesired_state\x18\x02 \x01(\v2\x1c.ezdr.client.v1.DesiredStateH\x00R\fdesiredState\x120\n" +
 	"\x06action\x18\x03 \x01(\v2\x16.ezdr.client.v1.ActionH\x00R\x06actionB\t\n" +
-	"\amessage\"\xe5\x0e\n" +
+	"\amessage\"\xb4\x0f\n" +
 	"\x06Action\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12O\n" +
 	"\x11refresh_inventory\x18\x02 \x01(\v2 .ezdr.client.v1.RefreshInventoryH\x00R\x10refreshInventory\x12I\n" +
@@ -5091,8 +5164,12 @@ const file_ezdr_client_v1_client_proto_rawDesc = "" +
 	"\x10failback_cleanup\x18\x16 \x01(\v2\x1f.ezdr.client.v1.FailbackCleanupH\x00R\x0ffailbackCleanup\x12V\n" +
 	"\x14failback_check_guest\x18\x17 \x01(\v2\".ezdr.client.v1.FailbackCheckGuestH\x00R\x12failbackCheckGuest\x127\n" +
 	"\tdata_scan\x18\x18 \x01(\v2\x18.ezdr.client.v1.DataScanH\x00R\bdataScan\x12@\n" +
-	"\fdata_cleanup\x18\x19 \x01(\v2\x1b.ezdr.client.v1.DataCleanupH\x00R\vdataCleanupB\x06\n" +
-	"\x04kind\"c\n" +
+	"\fdata_cleanup\x18\x19 \x01(\v2\x1b.ezdr.client.v1.DataCleanupH\x00R\vdataCleanup\x12M\n" +
+	"\x11replica_set_aside\x18\x1a \x01(\v2\x1f.ezdr.client.v1.ReplicaSetAsideH\x00R\x0freplicaSetAsideB\x06\n" +
+	"\x04kind\"F\n" +
+	"\x0fReplicaSetAside\x12\x18\n" +
+	"\areplica\x18\x01 \x01(\tR\areplica\x12\x19\n" +
+	"\bnew_name\x18\x02 \x01(\tR\anewName\"c\n" +
 	"\bDataScan\x124\n" +
 	"\atargets\x18\x01 \x03(\v2\x1a.ezdr.client.v1.DataTargetR\atargets\x12!\n" +
 	"\frelease_jobs\x18\x02 \x03(\tR\vreleaseJobs\"f\n" +
@@ -5420,178 +5497,180 @@ func file_ezdr_client_v1_client_proto_rawDescGZIP() []byte {
 	return file_ezdr_client_v1_client_proto_rawDescData
 }
 
-var file_ezdr_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
+var file_ezdr_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
 var file_ezdr_client_v1_client_proto_goTypes = []any{
 	(*SubscribeRequest)(nil),           // 0: ezdr.client.v1.SubscribeRequest
 	(*SubscribeResponse)(nil),          // 1: ezdr.client.v1.SubscribeResponse
 	(*Action)(nil),                     // 2: ezdr.client.v1.Action
-	(*DataScan)(nil),                   // 3: ezdr.client.v1.DataScan
-	(*DataCleanup)(nil),                // 4: ezdr.client.v1.DataCleanup
-	(*DataTarget)(nil),                 // 5: ezdr.client.v1.DataTarget
-	(*DataScanResult)(nil),             // 6: ezdr.client.v1.DataScanResult
-	(*DatasetScan)(nil),                // 7: ezdr.client.v1.DatasetScan
-	(*FailbackReceive)(nil),            // 8: ezdr.client.v1.FailbackReceive
-	(*FailbackTarget)(nil),             // 9: ezdr.client.v1.FailbackTarget
-	(*FailbackSend)(nil),               // 10: ezdr.client.v1.FailbackSend
-	(*FailbackSource)(nil),             // 11: ezdr.client.v1.FailbackSource
-	(*FailbackCleanup)(nil),            // 12: ezdr.client.v1.FailbackCleanup
-	(*FailbackCheckGuest)(nil),         // 13: ezdr.client.v1.FailbackCheckGuest
-	(*FailbackTransfer)(nil),           // 14: ezdr.client.v1.FailbackTransfer
-	(*DatasetTransfer)(nil),            // 15: ezdr.client.v1.DatasetTransfer
-	(*FailoverStopGuests)(nil),         // 16: ezdr.client.v1.FailoverStopGuests
-	(*FailoverSnapshot)(nil),           // 17: ezdr.client.v1.FailoverSnapshot
-	(*FailoverReplicate)(nil),          // 18: ezdr.client.v1.FailoverReplicate
-	(*FailoverPrepare)(nil),            // 19: ezdr.client.v1.FailoverPrepare
-	(*FailoverStartGuest)(nil),         // 20: ezdr.client.v1.FailoverStartGuest
-	(*FailoverUnlockGuests)(nil),       // 21: ezdr.client.v1.FailoverUnlockGuests
-	(*FailoverCheckGuest)(nil),         // 22: ezdr.client.v1.FailoverCheckGuest
-	(*TestOptions)(nil),                // 23: ezdr.client.v1.TestOptions
-	(*TestOptionsResult)(nil),          // 24: ezdr.client.v1.TestOptionsResult
-	(*ReplicaSnapshots)(nil),           // 25: ezdr.client.v1.ReplicaSnapshots
-	(*TestSnapshot)(nil),               // 26: ezdr.client.v1.TestSnapshot
-	(*TestGuest)(nil),                  // 27: ezdr.client.v1.TestGuest
-	(*TestDisk)(nil),                   // 28: ezdr.client.v1.TestDisk
-	(*TestPrepare)(nil),                // 29: ezdr.client.v1.TestPrepare
-	(*TestStartGuest)(nil),             // 30: ezdr.client.v1.TestStartGuest
-	(*TestCheckGuest)(nil),             // 31: ezdr.client.v1.TestCheckGuest
-	(*TestGuestCheck)(nil),             // 32: ezdr.client.v1.TestGuestCheck
-	(*TestCleanup)(nil),                // 33: ezdr.client.v1.TestCleanup
-	(*ZreplPreflight)(nil),             // 34: ezdr.client.v1.ZreplPreflight
-	(*ZreplPreflightResult)(nil),       // 35: ezdr.client.v1.ZreplPreflightResult
-	(*DatasetSnapshots)(nil),           // 36: ezdr.client.v1.DatasetSnapshots
-	(*SnapshotInfo)(nil),               // 37: ezdr.client.v1.SnapshotInfo
-	(*ZreplUpgrade)(nil),               // 38: ezdr.client.v1.ZreplUpgrade
-	(*ZreplRemoveJobs)(nil),            // 39: ezdr.client.v1.ZreplRemoveJobs
-	(*ZreplRestoreConfig)(nil),         // 40: ezdr.client.v1.ZreplRestoreConfig
-	(*ZreplReleaseJobs)(nil),           // 41: ezdr.client.v1.ZreplReleaseJobs
-	(*RefreshInventory)(nil),           // 42: ezdr.client.v1.RefreshInventory
-	(*Heartbeat)(nil),                  // 43: ezdr.client.v1.Heartbeat
-	(*DesiredState)(nil),               // 44: ezdr.client.v1.DesiredState
-	(*PlanRecovery)(nil),               // 45: ezdr.client.v1.PlanRecovery
-	(*RecoveryStorage)(nil),            // 46: ezdr.client.v1.RecoveryStorage
-	(*RecoveryBridge)(nil),             // 47: ezdr.client.v1.RecoveryBridge
-	(*RecoveryGuest)(nil),              // 48: ezdr.client.v1.RecoveryGuest
-	(*RecoveryDnsRecord)(nil),          // 49: ezdr.client.v1.RecoveryDnsRecord
-	(*LockedGuests)(nil),               // 50: ezdr.client.v1.LockedGuests
-	(*PlanGuestConfigs)(nil),           // 51: ezdr.client.v1.PlanGuestConfigs
-	(*GuestConfig)(nil),                // 52: ezdr.client.v1.GuestConfig
-	(*SiteTunnel)(nil),                 // 53: ezdr.client.v1.SiteTunnel
-	(*SitePeer)(nil),                   // 54: ezdr.client.v1.SitePeer
-	(*Zrepl)(nil),                      // 55: ezdr.client.v1.Zrepl
-	(*Peer)(nil),                       // 56: ezdr.client.v1.Peer
-	(*SourceJob)(nil),                  // 57: ezdr.client.v1.SourceJob
-	(*PullJob)(nil),                    // 58: ezdr.client.v1.PullJob
-	(*RetentionTier)(nil),              // 59: ezdr.client.v1.RetentionTier
-	(*ReportStatusRequest)(nil),        // 60: ezdr.client.v1.ReportStatusRequest
-	(*BreakGlassFailover)(nil),         // 61: ezdr.client.v1.BreakGlassFailover
-	(*ReportStatusResponse)(nil),       // 62: ezdr.client.v1.ReportStatusResponse
-	(*ReportInventoryRequest)(nil),     // 63: ezdr.client.v1.ReportInventoryRequest
-	(*ReportInventoryResponse)(nil),    // 64: ezdr.client.v1.ReportInventoryResponse
-	(*AckActionRequest)(nil),           // 65: ezdr.client.v1.AckActionRequest
-	(*AckActionResponse)(nil),          // 66: ezdr.client.v1.AckActionResponse
-	(*ReportReplicationRequest)(nil),   // 67: ezdr.client.v1.ReportReplicationRequest
-	(*ReportReplicationResponse)(nil),  // 68: ezdr.client.v1.ReportReplicationResponse
-	(*ReportGuestConfigsRequest)(nil),  // 69: ezdr.client.v1.ReportGuestConfigsRequest
-	(*ReportGuestConfigsResponse)(nil), // 70: ezdr.client.v1.ReportGuestConfigsResponse
-	(*JobStatus)(nil),                  // 71: ezdr.client.v1.JobStatus
-	(*DatasetStatus)(nil),              // 72: ezdr.client.v1.DatasetStatus
-	(*timestamppb.Timestamp)(nil),      // 73: google.protobuf.Timestamp
-	(*v1.Inventory)(nil),               // 74: ezdr.inventory.v1.Inventory
+	(*ReplicaSetAside)(nil),            // 3: ezdr.client.v1.ReplicaSetAside
+	(*DataScan)(nil),                   // 4: ezdr.client.v1.DataScan
+	(*DataCleanup)(nil),                // 5: ezdr.client.v1.DataCleanup
+	(*DataTarget)(nil),                 // 6: ezdr.client.v1.DataTarget
+	(*DataScanResult)(nil),             // 7: ezdr.client.v1.DataScanResult
+	(*DatasetScan)(nil),                // 8: ezdr.client.v1.DatasetScan
+	(*FailbackReceive)(nil),            // 9: ezdr.client.v1.FailbackReceive
+	(*FailbackTarget)(nil),             // 10: ezdr.client.v1.FailbackTarget
+	(*FailbackSend)(nil),               // 11: ezdr.client.v1.FailbackSend
+	(*FailbackSource)(nil),             // 12: ezdr.client.v1.FailbackSource
+	(*FailbackCleanup)(nil),            // 13: ezdr.client.v1.FailbackCleanup
+	(*FailbackCheckGuest)(nil),         // 14: ezdr.client.v1.FailbackCheckGuest
+	(*FailbackTransfer)(nil),           // 15: ezdr.client.v1.FailbackTransfer
+	(*DatasetTransfer)(nil),            // 16: ezdr.client.v1.DatasetTransfer
+	(*FailoverStopGuests)(nil),         // 17: ezdr.client.v1.FailoverStopGuests
+	(*FailoverSnapshot)(nil),           // 18: ezdr.client.v1.FailoverSnapshot
+	(*FailoverReplicate)(nil),          // 19: ezdr.client.v1.FailoverReplicate
+	(*FailoverPrepare)(nil),            // 20: ezdr.client.v1.FailoverPrepare
+	(*FailoverStartGuest)(nil),         // 21: ezdr.client.v1.FailoverStartGuest
+	(*FailoverUnlockGuests)(nil),       // 22: ezdr.client.v1.FailoverUnlockGuests
+	(*FailoverCheckGuest)(nil),         // 23: ezdr.client.v1.FailoverCheckGuest
+	(*TestOptions)(nil),                // 24: ezdr.client.v1.TestOptions
+	(*TestOptionsResult)(nil),          // 25: ezdr.client.v1.TestOptionsResult
+	(*ReplicaSnapshots)(nil),           // 26: ezdr.client.v1.ReplicaSnapshots
+	(*TestSnapshot)(nil),               // 27: ezdr.client.v1.TestSnapshot
+	(*TestGuest)(nil),                  // 28: ezdr.client.v1.TestGuest
+	(*TestDisk)(nil),                   // 29: ezdr.client.v1.TestDisk
+	(*TestPrepare)(nil),                // 30: ezdr.client.v1.TestPrepare
+	(*TestStartGuest)(nil),             // 31: ezdr.client.v1.TestStartGuest
+	(*TestCheckGuest)(nil),             // 32: ezdr.client.v1.TestCheckGuest
+	(*TestGuestCheck)(nil),             // 33: ezdr.client.v1.TestGuestCheck
+	(*TestCleanup)(nil),                // 34: ezdr.client.v1.TestCleanup
+	(*ZreplPreflight)(nil),             // 35: ezdr.client.v1.ZreplPreflight
+	(*ZreplPreflightResult)(nil),       // 36: ezdr.client.v1.ZreplPreflightResult
+	(*DatasetSnapshots)(nil),           // 37: ezdr.client.v1.DatasetSnapshots
+	(*SnapshotInfo)(nil),               // 38: ezdr.client.v1.SnapshotInfo
+	(*ZreplUpgrade)(nil),               // 39: ezdr.client.v1.ZreplUpgrade
+	(*ZreplRemoveJobs)(nil),            // 40: ezdr.client.v1.ZreplRemoveJobs
+	(*ZreplRestoreConfig)(nil),         // 41: ezdr.client.v1.ZreplRestoreConfig
+	(*ZreplReleaseJobs)(nil),           // 42: ezdr.client.v1.ZreplReleaseJobs
+	(*RefreshInventory)(nil),           // 43: ezdr.client.v1.RefreshInventory
+	(*Heartbeat)(nil),                  // 44: ezdr.client.v1.Heartbeat
+	(*DesiredState)(nil),               // 45: ezdr.client.v1.DesiredState
+	(*PlanRecovery)(nil),               // 46: ezdr.client.v1.PlanRecovery
+	(*RecoveryStorage)(nil),            // 47: ezdr.client.v1.RecoveryStorage
+	(*RecoveryBridge)(nil),             // 48: ezdr.client.v1.RecoveryBridge
+	(*RecoveryGuest)(nil),              // 49: ezdr.client.v1.RecoveryGuest
+	(*RecoveryDnsRecord)(nil),          // 50: ezdr.client.v1.RecoveryDnsRecord
+	(*LockedGuests)(nil),               // 51: ezdr.client.v1.LockedGuests
+	(*PlanGuestConfigs)(nil),           // 52: ezdr.client.v1.PlanGuestConfigs
+	(*GuestConfig)(nil),                // 53: ezdr.client.v1.GuestConfig
+	(*SiteTunnel)(nil),                 // 54: ezdr.client.v1.SiteTunnel
+	(*SitePeer)(nil),                   // 55: ezdr.client.v1.SitePeer
+	(*Zrepl)(nil),                      // 56: ezdr.client.v1.Zrepl
+	(*Peer)(nil),                       // 57: ezdr.client.v1.Peer
+	(*SourceJob)(nil),                  // 58: ezdr.client.v1.SourceJob
+	(*PullJob)(nil),                    // 59: ezdr.client.v1.PullJob
+	(*RetentionTier)(nil),              // 60: ezdr.client.v1.RetentionTier
+	(*ReportStatusRequest)(nil),        // 61: ezdr.client.v1.ReportStatusRequest
+	(*BreakGlassFailover)(nil),         // 62: ezdr.client.v1.BreakGlassFailover
+	(*ReportStatusResponse)(nil),       // 63: ezdr.client.v1.ReportStatusResponse
+	(*ReportInventoryRequest)(nil),     // 64: ezdr.client.v1.ReportInventoryRequest
+	(*ReportInventoryResponse)(nil),    // 65: ezdr.client.v1.ReportInventoryResponse
+	(*AckActionRequest)(nil),           // 66: ezdr.client.v1.AckActionRequest
+	(*AckActionResponse)(nil),          // 67: ezdr.client.v1.AckActionResponse
+	(*ReportReplicationRequest)(nil),   // 68: ezdr.client.v1.ReportReplicationRequest
+	(*ReportReplicationResponse)(nil),  // 69: ezdr.client.v1.ReportReplicationResponse
+	(*ReportGuestConfigsRequest)(nil),  // 70: ezdr.client.v1.ReportGuestConfigsRequest
+	(*ReportGuestConfigsResponse)(nil), // 71: ezdr.client.v1.ReportGuestConfigsResponse
+	(*JobStatus)(nil),                  // 72: ezdr.client.v1.JobStatus
+	(*DatasetStatus)(nil),              // 73: ezdr.client.v1.DatasetStatus
+	(*timestamppb.Timestamp)(nil),      // 74: google.protobuf.Timestamp
+	(*v1.Inventory)(nil),               // 75: ezdr.inventory.v1.Inventory
 }
 var file_ezdr_client_v1_client_proto_depIdxs = []int32{
-	43, // 0: ezdr.client.v1.SubscribeResponse.heartbeat:type_name -> ezdr.client.v1.Heartbeat
-	44, // 1: ezdr.client.v1.SubscribeResponse.desired_state:type_name -> ezdr.client.v1.DesiredState
+	44, // 0: ezdr.client.v1.SubscribeResponse.heartbeat:type_name -> ezdr.client.v1.Heartbeat
+	45, // 1: ezdr.client.v1.SubscribeResponse.desired_state:type_name -> ezdr.client.v1.DesiredState
 	2,  // 2: ezdr.client.v1.SubscribeResponse.action:type_name -> ezdr.client.v1.Action
-	42, // 3: ezdr.client.v1.Action.refresh_inventory:type_name -> ezdr.client.v1.RefreshInventory
-	34, // 4: ezdr.client.v1.Action.zrepl_preflight:type_name -> ezdr.client.v1.ZreplPreflight
-	38, // 5: ezdr.client.v1.Action.zrepl_upgrade:type_name -> ezdr.client.v1.ZreplUpgrade
-	39, // 6: ezdr.client.v1.Action.zrepl_remove_jobs:type_name -> ezdr.client.v1.ZreplRemoveJobs
-	40, // 7: ezdr.client.v1.Action.zrepl_restore_config:type_name -> ezdr.client.v1.ZreplRestoreConfig
-	41, // 8: ezdr.client.v1.Action.zrepl_release_jobs:type_name -> ezdr.client.v1.ZreplReleaseJobs
-	23, // 9: ezdr.client.v1.Action.test_options:type_name -> ezdr.client.v1.TestOptions
-	29, // 10: ezdr.client.v1.Action.test_prepare:type_name -> ezdr.client.v1.TestPrepare
-	30, // 11: ezdr.client.v1.Action.test_start_guest:type_name -> ezdr.client.v1.TestStartGuest
-	31, // 12: ezdr.client.v1.Action.test_check_guest:type_name -> ezdr.client.v1.TestCheckGuest
-	33, // 13: ezdr.client.v1.Action.test_cleanup:type_name -> ezdr.client.v1.TestCleanup
-	16, // 14: ezdr.client.v1.Action.failover_stop_guests:type_name -> ezdr.client.v1.FailoverStopGuests
-	17, // 15: ezdr.client.v1.Action.failover_snapshot:type_name -> ezdr.client.v1.FailoverSnapshot
-	18, // 16: ezdr.client.v1.Action.failover_replicate:type_name -> ezdr.client.v1.FailoverReplicate
-	19, // 17: ezdr.client.v1.Action.failover_prepare:type_name -> ezdr.client.v1.FailoverPrepare
-	20, // 18: ezdr.client.v1.Action.failover_start_guest:type_name -> ezdr.client.v1.FailoverStartGuest
-	22, // 19: ezdr.client.v1.Action.failover_check_guest:type_name -> ezdr.client.v1.FailoverCheckGuest
-	21, // 20: ezdr.client.v1.Action.failover_unlock_guests:type_name -> ezdr.client.v1.FailoverUnlockGuests
-	8,  // 21: ezdr.client.v1.Action.failback_receive:type_name -> ezdr.client.v1.FailbackReceive
-	10, // 22: ezdr.client.v1.Action.failback_send:type_name -> ezdr.client.v1.FailbackSend
-	12, // 23: ezdr.client.v1.Action.failback_cleanup:type_name -> ezdr.client.v1.FailbackCleanup
-	13, // 24: ezdr.client.v1.Action.failback_check_guest:type_name -> ezdr.client.v1.FailbackCheckGuest
-	3,  // 25: ezdr.client.v1.Action.data_scan:type_name -> ezdr.client.v1.DataScan
-	4,  // 26: ezdr.client.v1.Action.data_cleanup:type_name -> ezdr.client.v1.DataCleanup
-	5,  // 27: ezdr.client.v1.DataScan.targets:type_name -> ezdr.client.v1.DataTarget
-	5,  // 28: ezdr.client.v1.DataCleanup.targets:type_name -> ezdr.client.v1.DataTarget
-	7,  // 29: ezdr.client.v1.DataScanResult.datasets:type_name -> ezdr.client.v1.DatasetScan
-	56, // 30: ezdr.client.v1.FailbackReceive.peer:type_name -> ezdr.client.v1.Peer
-	9,  // 31: ezdr.client.v1.FailbackReceive.datasets:type_name -> ezdr.client.v1.FailbackTarget
-	56, // 32: ezdr.client.v1.FailbackSend.peer:type_name -> ezdr.client.v1.Peer
-	11, // 33: ezdr.client.v1.FailbackSend.datasets:type_name -> ezdr.client.v1.FailbackSource
-	15, // 34: ezdr.client.v1.FailbackTransfer.datasets:type_name -> ezdr.client.v1.DatasetTransfer
-	25, // 35: ezdr.client.v1.TestOptionsResult.replicas:type_name -> ezdr.client.v1.ReplicaSnapshots
-	26, // 36: ezdr.client.v1.ReplicaSnapshots.snapshots:type_name -> ezdr.client.v1.TestSnapshot
-	73, // 37: ezdr.client.v1.TestSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	28, // 38: ezdr.client.v1.TestGuest.disks:type_name -> ezdr.client.v1.TestDisk
-	27, // 39: ezdr.client.v1.TestPrepare.guests:type_name -> ezdr.client.v1.TestGuest
-	27, // 40: ezdr.client.v1.TestCleanup.guests:type_name -> ezdr.client.v1.TestGuest
-	36, // 41: ezdr.client.v1.ZreplPreflightResult.datasets:type_name -> ezdr.client.v1.DatasetSnapshots
-	37, // 42: ezdr.client.v1.DatasetSnapshots.snapshots:type_name -> ezdr.client.v1.SnapshotInfo
-	55, // 43: ezdr.client.v1.DesiredState.zrepl:type_name -> ezdr.client.v1.Zrepl
-	53, // 44: ezdr.client.v1.DesiredState.site_tunnel:type_name -> ezdr.client.v1.SiteTunnel
-	51, // 45: ezdr.client.v1.DesiredState.plan_guest_configs:type_name -> ezdr.client.v1.PlanGuestConfigs
-	45, // 46: ezdr.client.v1.DesiredState.plan_recovery:type_name -> ezdr.client.v1.PlanRecovery
-	50, // 47: ezdr.client.v1.DesiredState.locked_guests:type_name -> ezdr.client.v1.LockedGuests
-	46, // 48: ezdr.client.v1.PlanRecovery.storages:type_name -> ezdr.client.v1.RecoveryStorage
-	47, // 49: ezdr.client.v1.PlanRecovery.bridges:type_name -> ezdr.client.v1.RecoveryBridge
-	48, // 50: ezdr.client.v1.PlanRecovery.guests:type_name -> ezdr.client.v1.RecoveryGuest
-	49, // 51: ezdr.client.v1.PlanRecovery.dns_records:type_name -> ezdr.client.v1.RecoveryDnsRecord
-	52, // 52: ezdr.client.v1.PlanGuestConfigs.guests:type_name -> ezdr.client.v1.GuestConfig
-	73, // 53: ezdr.client.v1.GuestConfig.changed_at:type_name -> google.protobuf.Timestamp
-	54, // 54: ezdr.client.v1.SiteTunnel.peers:type_name -> ezdr.client.v1.SitePeer
-	57, // 55: ezdr.client.v1.Zrepl.source_jobs:type_name -> ezdr.client.v1.SourceJob
-	58, // 56: ezdr.client.v1.Zrepl.pull_jobs:type_name -> ezdr.client.v1.PullJob
-	56, // 57: ezdr.client.v1.SourceJob.peer:type_name -> ezdr.client.v1.Peer
-	56, // 58: ezdr.client.v1.PullJob.peer:type_name -> ezdr.client.v1.Peer
-	59, // 59: ezdr.client.v1.PullJob.primary_retention:type_name -> ezdr.client.v1.RetentionTier
-	59, // 60: ezdr.client.v1.PullJob.dr_retention:type_name -> ezdr.client.v1.RetentionTier
-	61, // 61: ezdr.client.v1.ReportStatusRequest.break_glass:type_name -> ezdr.client.v1.BreakGlassFailover
-	73, // 62: ezdr.client.v1.BreakGlassFailover.at:type_name -> google.protobuf.Timestamp
-	74, // 63: ezdr.client.v1.ReportInventoryRequest.inventory:type_name -> ezdr.inventory.v1.Inventory
-	35, // 64: ezdr.client.v1.AckActionRequest.preflight:type_name -> ezdr.client.v1.ZreplPreflightResult
-	24, // 65: ezdr.client.v1.AckActionRequest.test_options:type_name -> ezdr.client.v1.TestOptionsResult
-	32, // 66: ezdr.client.v1.AckActionRequest.guest_check:type_name -> ezdr.client.v1.TestGuestCheck
-	14, // 67: ezdr.client.v1.AckActionRequest.transfer:type_name -> ezdr.client.v1.FailbackTransfer
-	6,  // 68: ezdr.client.v1.AckActionRequest.data_scan:type_name -> ezdr.client.v1.DataScanResult
-	73, // 69: ezdr.client.v1.ReportReplicationRequest.collected_at:type_name -> google.protobuf.Timestamp
-	71, // 70: ezdr.client.v1.ReportReplicationRequest.jobs:type_name -> ezdr.client.v1.JobStatus
-	52, // 71: ezdr.client.v1.ReportGuestConfigsRequest.guests:type_name -> ezdr.client.v1.GuestConfig
-	73, // 72: ezdr.client.v1.JobStatus.attempt_started_at:type_name -> google.protobuf.Timestamp
-	73, // 73: ezdr.client.v1.JobStatus.attempt_finished_at:type_name -> google.protobuf.Timestamp
-	72, // 74: ezdr.client.v1.JobStatus.datasets:type_name -> ezdr.client.v1.DatasetStatus
-	73, // 75: ezdr.client.v1.DatasetStatus.latest_snapshot_at:type_name -> google.protobuf.Timestamp
-	0,  // 76: ezdr.client.v1.ClientService.Subscribe:input_type -> ezdr.client.v1.SubscribeRequest
-	60, // 77: ezdr.client.v1.ClientService.ReportStatus:input_type -> ezdr.client.v1.ReportStatusRequest
-	63, // 78: ezdr.client.v1.ClientService.ReportInventory:input_type -> ezdr.client.v1.ReportInventoryRequest
-	65, // 79: ezdr.client.v1.ClientService.AckAction:input_type -> ezdr.client.v1.AckActionRequest
-	67, // 80: ezdr.client.v1.ClientService.ReportReplication:input_type -> ezdr.client.v1.ReportReplicationRequest
-	69, // 81: ezdr.client.v1.ClientService.ReportGuestConfigs:input_type -> ezdr.client.v1.ReportGuestConfigsRequest
-	1,  // 82: ezdr.client.v1.ClientService.Subscribe:output_type -> ezdr.client.v1.SubscribeResponse
-	62, // 83: ezdr.client.v1.ClientService.ReportStatus:output_type -> ezdr.client.v1.ReportStatusResponse
-	64, // 84: ezdr.client.v1.ClientService.ReportInventory:output_type -> ezdr.client.v1.ReportInventoryResponse
-	66, // 85: ezdr.client.v1.ClientService.AckAction:output_type -> ezdr.client.v1.AckActionResponse
-	68, // 86: ezdr.client.v1.ClientService.ReportReplication:output_type -> ezdr.client.v1.ReportReplicationResponse
-	70, // 87: ezdr.client.v1.ClientService.ReportGuestConfigs:output_type -> ezdr.client.v1.ReportGuestConfigsResponse
-	82, // [82:88] is the sub-list for method output_type
-	76, // [76:82] is the sub-list for method input_type
-	76, // [76:76] is the sub-list for extension type_name
-	76, // [76:76] is the sub-list for extension extendee
-	0,  // [0:76] is the sub-list for field type_name
+	43, // 3: ezdr.client.v1.Action.refresh_inventory:type_name -> ezdr.client.v1.RefreshInventory
+	35, // 4: ezdr.client.v1.Action.zrepl_preflight:type_name -> ezdr.client.v1.ZreplPreflight
+	39, // 5: ezdr.client.v1.Action.zrepl_upgrade:type_name -> ezdr.client.v1.ZreplUpgrade
+	40, // 6: ezdr.client.v1.Action.zrepl_remove_jobs:type_name -> ezdr.client.v1.ZreplRemoveJobs
+	41, // 7: ezdr.client.v1.Action.zrepl_restore_config:type_name -> ezdr.client.v1.ZreplRestoreConfig
+	42, // 8: ezdr.client.v1.Action.zrepl_release_jobs:type_name -> ezdr.client.v1.ZreplReleaseJobs
+	24, // 9: ezdr.client.v1.Action.test_options:type_name -> ezdr.client.v1.TestOptions
+	30, // 10: ezdr.client.v1.Action.test_prepare:type_name -> ezdr.client.v1.TestPrepare
+	31, // 11: ezdr.client.v1.Action.test_start_guest:type_name -> ezdr.client.v1.TestStartGuest
+	32, // 12: ezdr.client.v1.Action.test_check_guest:type_name -> ezdr.client.v1.TestCheckGuest
+	34, // 13: ezdr.client.v1.Action.test_cleanup:type_name -> ezdr.client.v1.TestCleanup
+	17, // 14: ezdr.client.v1.Action.failover_stop_guests:type_name -> ezdr.client.v1.FailoverStopGuests
+	18, // 15: ezdr.client.v1.Action.failover_snapshot:type_name -> ezdr.client.v1.FailoverSnapshot
+	19, // 16: ezdr.client.v1.Action.failover_replicate:type_name -> ezdr.client.v1.FailoverReplicate
+	20, // 17: ezdr.client.v1.Action.failover_prepare:type_name -> ezdr.client.v1.FailoverPrepare
+	21, // 18: ezdr.client.v1.Action.failover_start_guest:type_name -> ezdr.client.v1.FailoverStartGuest
+	23, // 19: ezdr.client.v1.Action.failover_check_guest:type_name -> ezdr.client.v1.FailoverCheckGuest
+	22, // 20: ezdr.client.v1.Action.failover_unlock_guests:type_name -> ezdr.client.v1.FailoverUnlockGuests
+	9,  // 21: ezdr.client.v1.Action.failback_receive:type_name -> ezdr.client.v1.FailbackReceive
+	11, // 22: ezdr.client.v1.Action.failback_send:type_name -> ezdr.client.v1.FailbackSend
+	13, // 23: ezdr.client.v1.Action.failback_cleanup:type_name -> ezdr.client.v1.FailbackCleanup
+	14, // 24: ezdr.client.v1.Action.failback_check_guest:type_name -> ezdr.client.v1.FailbackCheckGuest
+	4,  // 25: ezdr.client.v1.Action.data_scan:type_name -> ezdr.client.v1.DataScan
+	5,  // 26: ezdr.client.v1.Action.data_cleanup:type_name -> ezdr.client.v1.DataCleanup
+	3,  // 27: ezdr.client.v1.Action.replica_set_aside:type_name -> ezdr.client.v1.ReplicaSetAside
+	6,  // 28: ezdr.client.v1.DataScan.targets:type_name -> ezdr.client.v1.DataTarget
+	6,  // 29: ezdr.client.v1.DataCleanup.targets:type_name -> ezdr.client.v1.DataTarget
+	8,  // 30: ezdr.client.v1.DataScanResult.datasets:type_name -> ezdr.client.v1.DatasetScan
+	57, // 31: ezdr.client.v1.FailbackReceive.peer:type_name -> ezdr.client.v1.Peer
+	10, // 32: ezdr.client.v1.FailbackReceive.datasets:type_name -> ezdr.client.v1.FailbackTarget
+	57, // 33: ezdr.client.v1.FailbackSend.peer:type_name -> ezdr.client.v1.Peer
+	12, // 34: ezdr.client.v1.FailbackSend.datasets:type_name -> ezdr.client.v1.FailbackSource
+	16, // 35: ezdr.client.v1.FailbackTransfer.datasets:type_name -> ezdr.client.v1.DatasetTransfer
+	26, // 36: ezdr.client.v1.TestOptionsResult.replicas:type_name -> ezdr.client.v1.ReplicaSnapshots
+	27, // 37: ezdr.client.v1.ReplicaSnapshots.snapshots:type_name -> ezdr.client.v1.TestSnapshot
+	74, // 38: ezdr.client.v1.TestSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	29, // 39: ezdr.client.v1.TestGuest.disks:type_name -> ezdr.client.v1.TestDisk
+	28, // 40: ezdr.client.v1.TestPrepare.guests:type_name -> ezdr.client.v1.TestGuest
+	28, // 41: ezdr.client.v1.TestCleanup.guests:type_name -> ezdr.client.v1.TestGuest
+	37, // 42: ezdr.client.v1.ZreplPreflightResult.datasets:type_name -> ezdr.client.v1.DatasetSnapshots
+	38, // 43: ezdr.client.v1.DatasetSnapshots.snapshots:type_name -> ezdr.client.v1.SnapshotInfo
+	56, // 44: ezdr.client.v1.DesiredState.zrepl:type_name -> ezdr.client.v1.Zrepl
+	54, // 45: ezdr.client.v1.DesiredState.site_tunnel:type_name -> ezdr.client.v1.SiteTunnel
+	52, // 46: ezdr.client.v1.DesiredState.plan_guest_configs:type_name -> ezdr.client.v1.PlanGuestConfigs
+	46, // 47: ezdr.client.v1.DesiredState.plan_recovery:type_name -> ezdr.client.v1.PlanRecovery
+	51, // 48: ezdr.client.v1.DesiredState.locked_guests:type_name -> ezdr.client.v1.LockedGuests
+	47, // 49: ezdr.client.v1.PlanRecovery.storages:type_name -> ezdr.client.v1.RecoveryStorage
+	48, // 50: ezdr.client.v1.PlanRecovery.bridges:type_name -> ezdr.client.v1.RecoveryBridge
+	49, // 51: ezdr.client.v1.PlanRecovery.guests:type_name -> ezdr.client.v1.RecoveryGuest
+	50, // 52: ezdr.client.v1.PlanRecovery.dns_records:type_name -> ezdr.client.v1.RecoveryDnsRecord
+	53, // 53: ezdr.client.v1.PlanGuestConfigs.guests:type_name -> ezdr.client.v1.GuestConfig
+	74, // 54: ezdr.client.v1.GuestConfig.changed_at:type_name -> google.protobuf.Timestamp
+	55, // 55: ezdr.client.v1.SiteTunnel.peers:type_name -> ezdr.client.v1.SitePeer
+	58, // 56: ezdr.client.v1.Zrepl.source_jobs:type_name -> ezdr.client.v1.SourceJob
+	59, // 57: ezdr.client.v1.Zrepl.pull_jobs:type_name -> ezdr.client.v1.PullJob
+	57, // 58: ezdr.client.v1.SourceJob.peer:type_name -> ezdr.client.v1.Peer
+	57, // 59: ezdr.client.v1.PullJob.peer:type_name -> ezdr.client.v1.Peer
+	60, // 60: ezdr.client.v1.PullJob.primary_retention:type_name -> ezdr.client.v1.RetentionTier
+	60, // 61: ezdr.client.v1.PullJob.dr_retention:type_name -> ezdr.client.v1.RetentionTier
+	62, // 62: ezdr.client.v1.ReportStatusRequest.break_glass:type_name -> ezdr.client.v1.BreakGlassFailover
+	74, // 63: ezdr.client.v1.BreakGlassFailover.at:type_name -> google.protobuf.Timestamp
+	75, // 64: ezdr.client.v1.ReportInventoryRequest.inventory:type_name -> ezdr.inventory.v1.Inventory
+	36, // 65: ezdr.client.v1.AckActionRequest.preflight:type_name -> ezdr.client.v1.ZreplPreflightResult
+	25, // 66: ezdr.client.v1.AckActionRequest.test_options:type_name -> ezdr.client.v1.TestOptionsResult
+	33, // 67: ezdr.client.v1.AckActionRequest.guest_check:type_name -> ezdr.client.v1.TestGuestCheck
+	15, // 68: ezdr.client.v1.AckActionRequest.transfer:type_name -> ezdr.client.v1.FailbackTransfer
+	7,  // 69: ezdr.client.v1.AckActionRequest.data_scan:type_name -> ezdr.client.v1.DataScanResult
+	74, // 70: ezdr.client.v1.ReportReplicationRequest.collected_at:type_name -> google.protobuf.Timestamp
+	72, // 71: ezdr.client.v1.ReportReplicationRequest.jobs:type_name -> ezdr.client.v1.JobStatus
+	53, // 72: ezdr.client.v1.ReportGuestConfigsRequest.guests:type_name -> ezdr.client.v1.GuestConfig
+	74, // 73: ezdr.client.v1.JobStatus.attempt_started_at:type_name -> google.protobuf.Timestamp
+	74, // 74: ezdr.client.v1.JobStatus.attempt_finished_at:type_name -> google.protobuf.Timestamp
+	73, // 75: ezdr.client.v1.JobStatus.datasets:type_name -> ezdr.client.v1.DatasetStatus
+	74, // 76: ezdr.client.v1.DatasetStatus.latest_snapshot_at:type_name -> google.protobuf.Timestamp
+	0,  // 77: ezdr.client.v1.ClientService.Subscribe:input_type -> ezdr.client.v1.SubscribeRequest
+	61, // 78: ezdr.client.v1.ClientService.ReportStatus:input_type -> ezdr.client.v1.ReportStatusRequest
+	64, // 79: ezdr.client.v1.ClientService.ReportInventory:input_type -> ezdr.client.v1.ReportInventoryRequest
+	66, // 80: ezdr.client.v1.ClientService.AckAction:input_type -> ezdr.client.v1.AckActionRequest
+	68, // 81: ezdr.client.v1.ClientService.ReportReplication:input_type -> ezdr.client.v1.ReportReplicationRequest
+	70, // 82: ezdr.client.v1.ClientService.ReportGuestConfigs:input_type -> ezdr.client.v1.ReportGuestConfigsRequest
+	1,  // 83: ezdr.client.v1.ClientService.Subscribe:output_type -> ezdr.client.v1.SubscribeResponse
+	63, // 84: ezdr.client.v1.ClientService.ReportStatus:output_type -> ezdr.client.v1.ReportStatusResponse
+	65, // 85: ezdr.client.v1.ClientService.ReportInventory:output_type -> ezdr.client.v1.ReportInventoryResponse
+	67, // 86: ezdr.client.v1.ClientService.AckAction:output_type -> ezdr.client.v1.AckActionResponse
+	69, // 87: ezdr.client.v1.ClientService.ReportReplication:output_type -> ezdr.client.v1.ReportReplicationResponse
+	71, // 88: ezdr.client.v1.ClientService.ReportGuestConfigs:output_type -> ezdr.client.v1.ReportGuestConfigsResponse
+	83, // [83:89] is the sub-list for method output_type
+	77, // [77:83] is the sub-list for method input_type
+	77, // [77:77] is the sub-list for extension type_name
+	77, // [77:77] is the sub-list for extension extendee
+	0,  // [0:77] is the sub-list for field type_name
 }
 
 func init() { file_ezdr_client_v1_client_proto_init() }
@@ -5629,6 +5708,7 @@ func file_ezdr_client_v1_client_proto_init() {
 		(*Action_FailbackCheckGuest)(nil),
 		(*Action_DataScan)(nil),
 		(*Action_DataCleanup)(nil),
+		(*Action_ReplicaSetAside)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -5636,7 +5716,7 @@ func file_ezdr_client_v1_client_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ezdr_client_v1_client_proto_rawDesc), len(file_ezdr_client_v1_client_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   73,
+			NumMessages:   74,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

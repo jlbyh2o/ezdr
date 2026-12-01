@@ -63,7 +63,7 @@ For web UI development, run the development portal and, in another terminal,
 the Vite dev server:
 
 ```sh
-go run ./cmd/ezdr-devportal   # -reset starts over, -fast adds activity, -empty seeds nothing, -delete-guest <vmid> deletes a guest
+go run ./cmd/ezdr-devportal   # -reset starts over, -fast adds activity, -empty seeds nothing, -delete-guest <vmid> deletes a guest, -replace-disk <vmid> recreates its disks
 cd web && pnpm dev
 ```
 

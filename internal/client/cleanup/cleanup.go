@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -206,6 +207,74 @@ func (r *Runner) holds(ctx context.Context, snapshots []string) (map[string][]st
 	return held, nil
 }
 
+// inUse lists what keeps a dataset tree from being destroyed or renamed:
+// clones of its snapshots outside it, and storages or guests using it.
+func (h *host) inUse(dataset string) []string {
+	var problems []string
+	for clone, origin := range h.origin {
+		ds, _, _ := strings.Cut(origin, "@")
+		if within(ds, dataset) && !within(clone, dataset) {
+			problems = append(problems, fmt.Sprintf("%s is a clone of %s", clone, origin))
+		}
+	}
+	for id, pool := range h.storages {
+		if within(pool, dataset) {
+			problems = append(problems, "used by storage "+id)
+		}
+	}
+	// A directory storage on a dataset in the tree (such as backups on a
+	// dir storage).
+	for ds, mnt := range h.mounts {
+		if !within(ds, dataset) {
+			continue
+		}
+		for id, path := range h.paths {
+			if mnt == "/" || path == mnt || strings.HasPrefix(path, mnt+"/") {
+				problems = append(problems, fmt.Sprintf("storage %s is in %s", id, ds))
+			}
+		}
+	}
+	for ds, vmid := range h.volumes {
+		if within(ds, dataset) {
+			problems = append(problems, fmt.Sprintf("used by guest %d (%s)", vmid, ds))
+		}
+	}
+	slices.Sort(problems)
+	return problems
+}
+
+// SetAside renames a replica to newName under the same parent, keeping its
+// snapshots and holds, so the next pull replicates its disk in full. It
+// refuses a replica with clones or one a storage or guest uses. See
+// docs/design/removed-guests.md, section 4.2.
+func (r *Runner) SetAside(ctx context.Context, replica, newName string) ([]string, error) {
+	switch {
+	case !datasetPattern.MatchString(replica) || !datasetPattern.MatchString(newName):
+		return nil, errors.New("not a valid dataset name")
+	case !strings.Contains(replica, "/"):
+		return nil, errors.New("a pool can't be set aside")
+	case path.Dir(replica) != path.Dir(newName) || replica == newName:
+		return nil, errors.New("the new name must be a different name under the same parent")
+	}
+	h, err := r.host(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := h.used[replica]; !ok {
+		return nil, fmt.Errorf("%s doesn't exist", replica)
+	}
+	if _, ok := h.used[newName]; ok {
+		return nil, fmt.Errorf("%s already exists", newName)
+	}
+	if problems := h.inUse(replica); len(problems) > 0 {
+		return nil, fmt.Errorf("%s: %s", replica, strings.Join(problems, "; "))
+	}
+	if _, err := r.Run(ctx, "zfs", "rename", replica, newName); err != nil {
+		return nil, err
+	}
+	return []string{fmt.Sprintf("renamed %s to %s (%s)", replica, newName, size(h.used[replica]))}, nil
+}
+
 func (r *Runner) planTarget(ctx context.Context, h *host, t *clientv1.DataTarget, jobs []string) (*plan, error) {
 	s := &clientv1.DatasetScan{Dataset: t.Dataset}
 	p := &plan{scan: s}
@@ -225,34 +294,7 @@ func (r *Runner) planTarget(ctx context.Context, h *host, t *clientv1.DataTarget
 			s.Problems = append(s.Problems, "a pool can't be destroyed")
 			return p, nil
 		}
-		for clone, origin := range h.origin {
-			ds, _, _ := strings.Cut(origin, "@")
-			if within(ds, t.Dataset) && !within(clone, t.Dataset) {
-				s.Problems = append(s.Problems, fmt.Sprintf("%s is a clone of %s", clone, origin))
-			}
-		}
-		for id, pool := range h.storages {
-			if within(pool, t.Dataset) {
-				s.Problems = append(s.Problems, "used by storage "+id)
-			}
-		}
-		// A directory storage on a dataset being destroyed (such as
-		// backups on a dir storage).
-		for ds, mnt := range h.mounts {
-			if !within(ds, t.Dataset) {
-				continue
-			}
-			for id, path := range h.paths {
-				if mnt == "/" || path == mnt || strings.HasPrefix(path, mnt+"/") {
-					s.Problems = append(s.Problems, fmt.Sprintf("storage %s is in %s", id, ds))
-				}
-			}
-		}
-		for ds, vmid := range h.volumes {
-			if within(ds, t.Dataset) {
-				s.Problems = append(s.Problems, fmt.Sprintf("used by guest %d (%s)", vmid, ds))
-			}
-		}
+		s.Problems = append(s.Problems, h.inUse(t.Dataset)...)
 	} else if !cleanupPrefix.MatchString(t.Prefix) {
 		// Snapshots are deleted by prefix: it must look like a replication
 		// tool's, such as "ezdr_" or "zrepl_".
