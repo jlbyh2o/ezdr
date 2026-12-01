@@ -153,7 +153,6 @@ func TestValidateErrors(t *testing.T) {
 		"same hosts":        {func(s *planv1.PlanSpec, _ *Context) { s.DrHostId = "p" }, "must be different"},
 		"missing inventory": {func(_ *planv1.PlanSpec, c *Context) { c.DR.Inventory = nil }, "hasn't reported"},
 		"no guests":         {func(s *planv1.PlanSpec, _ *Context) { s.Guests = nil }, "at least one guest"},
-		"guest gone":        {func(s *planv1.PlanSpec, _ *Context) { s.Guests[0].Vmid = 999 }, "no longer exists"},
 		"not replicable":    {func(s *planv1.PlanSpec, _ *Context) { s.Guests[0].Vmid = 202 }, "can't be replicated"},
 		"other plan":        {func(_ *planv1.PlanSpec, c *Context) { c.OtherPlans = map[uint32]string{101: "Other"} }, `protected by plan "Other"`},
 		"vmid used on DR": {func(_ *planv1.PlanSpec, c *Context) {
@@ -197,6 +196,7 @@ func TestValidateWarnings(t *testing.T) {
 		change func(*planv1.PlanSpec, *Context)
 		want   string
 	}{
+		"guest gone":     {func(s *planv1.PlanSpec, _ *Context) { s.Guests[0].Vmid = 999 }, "isn't on pve1 any more"},
 		"low space":      {func(_ *planv1.PlanSpec, c *Context) { c.DR.Inventory.ZfsPools[0].FreeBytes = 40 * gib }, `DR pool "tank-dr" has 40.0 GiB free`},
 		"not VLAN-aware": {func(_ *planv1.PlanSpec, c *Context) { c.DR.Inventory.Interfaces[1].VlanAware = false }, "isn't VLAN-aware"},
 		"no test bridge": {func(s *planv1.PlanSpec, _ *Context) { s.TestBridge = "" }, "no test failover bridge"},
@@ -342,7 +342,6 @@ func TestIssueSections(t *testing.T) {
 	}{
 		"name":        {func(s *planv1.PlanSpec) { s.Name = "" }, SectionGeneral},
 		"no guests":   {func(s *planv1.PlanSpec) { s.Guests = nil }, SectionGuests},
-		"guest gone":  {func(s *planv1.PlanSpec) { s.Guests[0].Vmid = 999 }, SectionGuests},
 		"interval":    {func(s *planv1.PlanSpec) { s.IntervalSeconds = 1 }, SectionSchedule},
 		"prefix":      {func(s *planv1.PlanSpec) { s.SnapshotPrefix = "bad prefix" }, SectionAdvanced},
 		"test bridge": {func(s *planv1.PlanSpec) { s.TestBridge = "vmbr404" }, SectionMappings},
@@ -367,8 +366,13 @@ func TestIssueSections(t *testing.T) {
 			}
 		})
 	}
-	// Warnings have sections too.
-	for _, is := range Validate(validSpec(), ctxFor(primaryInv(), drInv())) {
+	// Warnings have sections too, including a guest that's gone.
+	gone := validSpec()
+	gone.Guests = append(gone.Guests, &planv1.PlanGuest{Vmid: 999})
+	for _, is := range Validate(gone, ctxFor(primaryInv(), drInv())) {
+		if is.Vmid == 999 && is.Section != SectionGuests {
+			t.Errorf("guest 999's issue is in section %q, want %s", is.Section, SectionGuests)
+		}
 		if is.Section == "" {
 			t.Errorf("issue without a section: %s", is.Message)
 		}

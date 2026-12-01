@@ -133,7 +133,9 @@ export function FailoverDialog({ plan, onClose }: { plan: Plan; onClose: () => v
                   <TableRow key={g.vmid}>
                     <TableCell>
                       <span className="font-mono text-xs">{g.vmid}</span> {g.name}
-                      {g.problem && <div className="text-xs text-destructive">{g.problem}</div>}
+                      {g.problem && (
+                        <div className={`text-xs ${g.problem.startsWith('Skipped') ? 'text-muted-foreground' : 'text-destructive'}`}>{g.problem}</div>
+                      )}
                     </TableCell>
                     <TableCell className="text-xs">{g.startupOrder}</TableCell>
                   </TableRow>

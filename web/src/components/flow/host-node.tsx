@@ -25,6 +25,7 @@ const roleStyle: Record<GuestCopy['role'], string> = {
   unconfigured: 'border-dashed border-warning/70 text-muted-foreground',
   unprotected: 'border-border text-muted-foreground opacity-60',
   test: 'border-dashed border-info/60 bg-info/5',
+  missing: 'border-dashed border-destructive/50 text-muted-foreground opacity-70',
 }
 
 const roleText: Record<GuestCopy['role'], string> = {
@@ -34,6 +35,7 @@ const roleText: Record<GuestCopy['role'], string> = {
   unconfigured: 'Unconfigured: in no plan, and not marked unprotected',
   unprotected: 'Unprotected, by choice',
   test: 'Test failover copy, on the isolated test bridge',
+  missing: "Not on the primary any more (deleted or migrated): not replicated, and skipped by a failover",
 }
 
 const sideText = { primary: 'Primary', dr: 'DR host', none: 'Not in a plan' }

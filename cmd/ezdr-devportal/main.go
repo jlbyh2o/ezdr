@@ -36,11 +36,12 @@ func main() {
 	reset := flag.Bool("reset", false, "delete the data directory and seed it again")
 	fast := flag.Bool("fast", false, "replicate every 20 seconds instead of every minute")
 	empty := flag.Bool("empty", false, "seed only the administrator, no hosts or plans")
+	deleteGuest := flag.Uint("delete-guest", 0, "delete this `VMID` from its simulated host, as deleting it in Proxmox VE would")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *dataDir, *listen, *reset, *fast, *empty); err != nil {
+	if err := run(ctx, *dataDir, *listen, *reset, *fast, *empty, uint32(*deleteGuest)); err != nil { //nolint:gosec // VMIDs fit
 		slog.Error("dev portal exited", "err", err)
 		os.Exit(1)
 	}
@@ -54,7 +55,7 @@ func envOr(key, def string) string {
 	return def
 }
 
-func run(ctx context.Context, dataDir, listen string, reset, fast, empty bool) error {
+func run(ctx context.Context, dataDir, listen string, reset, fast, empty bool, deleteGuest uint32) error {
 	// Claim the port first, so a second instance fails before touching the
 	// data directory.
 	ln, err := net.Listen("tcp", listen)
@@ -121,6 +122,16 @@ func run(ctx context.Context, dataDir, listen string, reset, fast, empty bool) e
 	defer func() { <-saved }()
 	if err := startHosts(ctx, d, sim); err != nil {
 		return err
+	}
+	if deleteGuest != 0 {
+		host, err := sim.DeleteGuest(ctx, deleteGuest)
+		if err != nil {
+			return err
+		}
+		if host == "" {
+			return fmt.Errorf("no simulated host has guest %d", deleteGuest)
+		}
+		slog.Info("deleted a guest", "vmid", deleteGuest, "host", host)
 	}
 	portal.StartBackground(ctx, d)
 	if fresh && !empty {

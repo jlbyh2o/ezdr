@@ -36,7 +36,7 @@
 | Event | Primary | DR host | Portal |
 | --- | --- | --- | --- |
 | Guest removed from the plan (Apply) | Its disks keep the plan's snapshots, zrepl's cursor bookmarks, and possibly a step hold, indefinitely: nothing prunes them | Its replicas stay with all their snapshots and the pull job's last-received hold, indefinitely: zrepl prunes only the datasets a job replicates | Nothing shown |
-| Guest deleted on the primary | Proxmox destroys the disks with their snapshots (`zfs destroy -r`). This normally succeeds; it may fail while a transfer of that disk is running, and succeeds when retried. | As above: the replicas stay, frozen at the last replicated snapshot | Validation error "guest N no longer exists" (blocks Apply); the guest disappears from the overview; RPO and health ignore it; **no alert**; the failover page shows the problem and **disables Start failover for the whole plan** |
+| Guest deleted on the primary | Proxmox destroys the disks with their snapshots (`zfs destroy -r`). This normally succeeds; it may fail while a transfer of that disk is running, and succeeds when retried. | As above: the replicas stay, frozen at the last replicated snapshot | Validation error "guest N no longer exists" (blocks Apply); the overview still lists it as "guest N", like a guest that's fine; RPO and health ignore it; **no alert**; the failover page shows the problem and **disables Start failover for the whole plan** |
 | Guest migrated to another node | Unchanged on the other node; no longer replicated | As above | As for a deleted guest |
 | New guest created with the same VMID | Its disks are added to replication automatically (the plan protects the VMID) | The pull fails for each disk whose replica exists: no common snapshot. The old replica stays as it was. | "Replication failing" and later "RPO exceeded" alerts with zrepl's error. The guest's configuration on the DR host is the new guest's, while its disks' replicas are the old guest's. |
 
@@ -54,7 +54,7 @@ primary that is down still counts all its guests as present. A guest is
   or migrated)".
 - The plan page lists the guest with that status and a **Remove from
   plan** action (an edit: Apply as usual). The overview lists it under its
-  plan, greyed out, so it doesn't just vanish.
+  plan, greyed out, without a replication line.
 - The plan isn't edited automatically: if the guest comes back (migrated
   back, or restored with its old disks), replication resumes.
 
@@ -67,8 +67,9 @@ replicate the guest either way, and blocking other changes doesn't help.
 ### 3.3 Alert
 
 A new alert, **"Protected guest missing"**, fires per plan when one of its
-guests has been missing for two consecutive inventory reports (to ride out
-a migration's brief gap). It names the guests. It resolves when they come
+guests has been missing from the primary's inventory for 5 minutes. Hosts
+report their inventory when it changes, so the portal times the absence
+rather than counting reports. It names the guests. It resolves when they come
 back or are removed from the plan. Reminders follow the usual 12 hours.
 
 ### 3.4 Failover and tests

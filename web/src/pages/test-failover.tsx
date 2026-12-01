@@ -198,7 +198,9 @@ function StartTestDialog({ plan, onClose }: { plan: Plan; onClose: () => void })
                     </TableCell>
                     <TableCell>
                       <span className="font-mono text-xs">{g.vmid}</span> {g.name}
-                      {g.problem && <div className="text-xs text-destructive">{g.problem}</div>}
+                      {g.problem && (
+                        <div className={`text-xs ${g.problem.startsWith('Skipped') ? 'text-muted-foreground' : 'text-destructive'}`}>{g.problem}</div>
+                      )}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{g.testVmid}</TableCell>
                     <TableCell className="text-xs">{formatBytes(g.memoryBytes)}</TableCell>

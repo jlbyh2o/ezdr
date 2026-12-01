@@ -22,7 +22,9 @@ import { healthStates, type Tone } from '@/lib/status'
 // replica, or a stopped primary copy), pending (no replica yet), or
 // unconfigured (in no plan, and not marked unprotected), or unprotected (the
 // user chose not to protect it).
-export type GuestRole = 'running' | 'standby' | 'pending' | 'unconfigured' | 'unprotected' | 'test'
+// missing: in a plan, but the primary's inventory doesn't list it (deleted
+// or migrated).
+export type GuestRole = 'running' | 'standby' | 'pending' | 'unconfigured' | 'unprotected' | 'test' | 'missing'
 
 export type GuestCopy = {
   vmid: number
@@ -183,6 +185,9 @@ export function buildChart(ov: GetOverviewResponse): { nodes: HostNode[]; edges:
   }
 
   const guestOf = (hostId: string, vmid: number) => hosts.get(hostId)?.guests.find((g) => g.vmid === vmid)
+  // A plan guest is missing when its primary reported guests, but not it.
+  const missing = (plan: OverviewPlan, vmid: number) =>
+    (hosts.get(plan.primaryHostId)?.guests.length ?? 0) > 0 && !guestOf(plan.primaryHostId, vmid)
 
   const primaryNode = (id: string): HostNodeData => {
     const host = hosts.get(id)!
@@ -192,7 +197,7 @@ export function buildChart(ov: GetOverviewResponse): { nodes: HostNode[]; edges:
         plan,
         guests: plan.vmids.map((vmid) => {
           const g = guestOf(id, vmid)
-          return copy(g, vmid, running(g) ? 'running' : 'standby')
+          return copy(g, vmid, missing(plan, vmid) ? 'missing' : running(g) ? 'running' : 'standby')
         }),
       }))
     return { host, side: 'primary', alsoOther: drIds.includes(id), sections, ...loose(host) }
@@ -211,6 +216,7 @@ export function buildChart(ov: GetOverviewResponse): { nodes: HostNode[]; edges:
         let role: GuestRole = 'standby'
         if (plan.state === PlanState.DRAFT) role = 'pending'
         else if (failoverStates.includes(plan.state) && running(here)) role = 'running'
+        else if (missing(plan, vmid)) role = 'missing'
         // Named after the primary's guest; locked only if the copy here is.
         return { ...copy(source, vmid, role, here?.name), locked: !!here?.lock }
       }),
@@ -270,11 +276,11 @@ export function buildChart(ov: GetOverviewResponse): { nodes: HostNode[]; edges:
   }
 
   // One edge per guest, from its copy on the primary to its copy on the DR
-  // host.
+  // host. Missing guests aren't replicated, so they have none.
   const edges: PlanEdge[] = plans
     .filter((p) => primaryIds.includes(p.primaryHostId) && drIds.includes(p.drHostId))
     .flatMap((plan) =>
-      plan.vmids.map((vmid) => ({
+      plan.vmids.filter((vmid) => !missing(plan, vmid)).map((vmid) => ({
         id: `guest:${plan.id}:${vmid}`,
         type: 'plan' as const,
         source: `primary:${plan.primaryHostId}`,

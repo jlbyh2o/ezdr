@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clientv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/client/v1"
+	inventoryv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/inventory/v1"
 	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/plan"
@@ -168,7 +169,7 @@ func (s FailoverService) StartFailback(ctx context.Context, req *connect.Request
 			errors.New("the primary has changes newer than the replicas; confirm discarding them"))
 	}
 
-	primary, _, err := s.loadInventoriesFor(ctx, spec)
+	primary, dr, err := s.loadInventoriesFor(ctx, spec)
 	if err != nil {
 		return nil, err
 	}
@@ -181,10 +182,17 @@ func (s FailoverService) StartFailback(ctx context.Context, req *connect.Request
 	}
 	for _, g := range startupOrder(spec) {
 		fg := &portalv1.TestRunGuest{Vmid: g.Vmid, TestVmid: g.Vmid, Status: "pending"}
+		found := false
 		for _, ig := range primary.GetGuests() {
 			if ig.Vmid == g.Vmid {
 				fg.Name, fg.Type = ig.Name, strings.ToLower(strings.TrimPrefix(ig.Type.String(), "GUEST_TYPE_"))
+				found = true
 			}
+		}
+		// A guest on neither host wasn't failed over (it was deleted on the
+		// primary before the failover), so there is nothing to fail back.
+		if !found && !slices.ContainsFunc(dr.GetGuests(), func(ig *inventoryv1.Guest) bool { return ig.Vmid == g.Vmid }) {
+			fg.Status, fg.Detail = "skipped", "on neither host"
 		}
 		fb.Guests = append(fb.Guests, fg)
 	}
@@ -415,7 +423,11 @@ func (d *Deps) failbackStep(ctx context.Context, planID string, step int) (strin
 	if err != nil {
 		return "", err
 	}
-	ordered := startupOrder(spec)
+	_, run, err := d.loadFailback(ctx, planID)
+	if err != nil {
+		return "", err
+	}
+	ordered := runGuests(spec, run.GetGuests())
 	vmids := make([]uint32, 0, len(ordered))
 	for _, g := range ordered {
 		vmids = append(vmids, g.Vmid)
@@ -703,7 +715,8 @@ func (d *Deps) abortFailback(ctx context.Context, planID string, step int, cause
 		if err == nil {
 			if spec, err := decodeSpec(sp.AppliedSpec); err == nil {
 				var vmids []uint32
-				for _, g := range startupOrder(spec) {
+				_, run, _ := d.loadFailback(ctx, planID)
+				for _, g := range runGuests(spec, run.GetGuests()) {
 					vmids = append(vmids, g.Vmid)
 				}
 				ack, err := d.request(ctx, spec.DrHostId, 15*time.Minute, &clientv1.Action{Kind: &clientv1.Action_FailoverUnlockGuests{

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -225,11 +226,17 @@ type AlertEngine struct {
 	*Deps
 	mu           sync.Mutex
 	failingSince map[string]time.Time // plan ID -> when it started failing
+	missingSince map[string]time.Time // plan ID and VMID -> when the primary stopped listing the guest
 }
+
+// missingGrace is how long a protected guest must be missing from the
+// primary's inventory before its alert fires. The client collects every
+// minute, so this rides out a guest briefly missing from one collection.
+const missingGrace = 5 * time.Minute
 
 // NewAlertEngine returns an engine for d.
 func NewAlertEngine(d *Deps) *AlertEngine {
-	return &AlertEngine{Deps: d, failingSince: map[string]time.Time{}}
+	return &AlertEngine{Deps: d, failingSince: map[string]time.Time{}, missingSince: map[string]time.Time{}}
 }
 
 // Run evaluates alerts every minute until ctx is canceled.
@@ -267,7 +274,7 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 	watched := map[string]bool{}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	failing := map[string]bool{}
+	failing, missing := map[string]bool{}, map[string]bool{}
 	for _, p := range plans {
 		if p.State == store.PlanDraft {
 			continue
@@ -280,6 +287,15 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 				Message: "The DR host reports that its guests were started with the break-glass command. " +
 					"Verify them, then confirm the failover in the portal: until then, the primary's guests aren't locked and could start too.",
 			}})
+		}
+		if p.State == store.PlanActive || p.State == store.PlanPaused {
+			c, err := e.missingGuests(ctx, p, now, missing)
+			if err != nil {
+				return nil, err
+			}
+			if c != nil {
+				out = append(out, *c)
+			}
 		}
 		if p.State != store.PlanActive {
 			continue
@@ -319,6 +335,11 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 	for id := range e.failingSince {
 		if !failing[id] {
 			delete(e.failingSince, id)
+		}
+	}
+	for key := range e.missingSince {
+		if !missing[key] {
+			delete(e.missingSince, key)
 		}
 	}
 
@@ -372,6 +393,53 @@ func (e *AlertEngine) conditions(ctx context.Context, now time.Time) ([]conditio
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out, nil
+}
+
+// missingGuests returns the "Protected guest missing" condition of a plan
+// whose applied guests have been missing from the primary's inventory for
+// missingGrace, or nil. It marks the missing guests in seen. See
+// docs/design/removed-guests.md, section 3.3.
+func (e *AlertEngine) missingGuests(ctx context.Context, p store.Plan, now time.Time, seen map[string]bool) (*condition, error) {
+	spec, err := decodeSpec(p.AppliedSpec)
+	if err != nil {
+		return nil, err
+	}
+	primary, err := PlanService{Deps: e.Deps}.loadHost(ctx, p.PrimaryHostID)
+	if err != nil {
+		return nil, err
+	}
+	if primary == nil || primary.Inventory == nil {
+		return nil, nil
+	}
+	present := map[uint32]bool{}
+	for _, g := range primary.Inventory.Guests {
+		present[g.Vmid] = true
+	}
+	var gone []string
+	for _, g := range spec.GetGuests() {
+		if present[g.Vmid] {
+			continue
+		}
+		key := fmt.Sprintf("%s:%d", p.ID, g.Vmid)
+		seen[key] = true
+		since, ok := e.missingSince[key]
+		if !ok {
+			since = now
+			e.missingSince[key] = now
+		}
+		if now.Sub(since) >= missingGrace {
+			gone = append(gone, strconv.FormatUint(uint64(g.Vmid), 10))
+		}
+	}
+	if len(gone) == 0 {
+		return nil, nil
+	}
+	return &condition{plan: p.Name, Alert: store.Alert{
+		Key: "missing:" + p.ID, Severity: "warning", PlanID: p.ID, HostID: p.PrimaryHostID,
+		Title: "Protected guest missing in plan " + p.Name,
+		Message: fmt.Sprintf("Guest(s) %s aren't on %s any more (deleted or migrated), so they aren't replicated. "+
+			"Remove them from the plan, or bring them back. A failover skips them.", strings.Join(gone, ", "), primary.Hostname),
+	}}, nil
 }
 
 // Evaluate compares current conditions with firing alerts: new conditions

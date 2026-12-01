@@ -94,6 +94,11 @@ func (d *Deps) loadTestPlan(ctx context.Context, planID string) (*testPlan, erro
 	return &testPlan{row: sp, spec: spec, primary: primary, dr: dr, drID: spec.DrHostId, configs: configs}, nil
 }
 
+// notOnPrimary is the problem of a plan guest the primary's inventory
+// doesn't list (deleted or migrated). Failovers skip such guests instead of
+// refusing to start. See docs/design/removed-guests.md, section 3.4.
+const notOnPrimary = "Skipped: not on the primary any more (deleted or migrated)"
+
 // testGuest describes one of a plan's guests for a test.
 type testGuest struct {
 	option *portalv1.TestGuestOption
@@ -120,7 +125,7 @@ func (tp *testPlan) guests() []testGuest {
 		tg := &clientv1.TestGuest{Vmid: pg.Vmid, TestVmid: testID}
 		g := inv[pg.Vmid]
 		if g == nil {
-			o.Problem = "the guest no longer exists on the primary"
+			o.Problem = notOnPrimary
 		} else {
 			o.Name, o.MemoryBytes = g.Name, g.MemoryBytes
 			o.Type, tg.Type = "qemu", "qemu"

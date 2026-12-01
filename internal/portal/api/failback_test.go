@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	planv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/plan/v1"
 	portalv1 "github.com/jlbyh2o/ezdr/internal/gen/ezdr/portal/v1"
 	"github.com/jlbyh2o/ezdr/internal/portal/store"
 )
@@ -231,5 +232,70 @@ func TestFailbackDiverged(t *testing.T) {
 	waitFailback(ctx, t, d, planID, portalv1.FailbackState_FAILBACK_STATE_AWAITING_CONFIRMATION)
 	if got := strings.Join(primary.did(), "|"); !strings.Contains(got, "receive rpool/subvol-101-disk-0@zrepl_1 rollback=true") {
 		t.Errorf("primary actions = %s", got)
+	}
+}
+
+// A plan guest that isn't on the primary any more (deleted or migrated)
+// doesn't block a failover: it's skipped, and so is its failback.
+func TestFailoverSkipsMissingGuest(t *testing.T) {
+	d, ctx, planID, primary, dr := failoverFixture(t)
+	plans := PlanService{Deps: d}
+	p, err := plans.GetPlan(ctx, connect.NewRequest(&portalv1.GetPlanRequest{Id: planID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := p.Msg.Plan.Spec
+	spec.Guests = append(spec.Guests, &planv1.PlanGuest{Vmid: 999})
+	if _, err := plans.UpdatePlan(ctx, connect.NewRequest(&portalv1.UpdatePlanRequest{Id: planID, Spec: spec})); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plans.ApplyPlanChanges(ctx, connect.NewRequest(&portalv1.ApplyPlanChangesRequest{Id: planID})); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := FailoverService{Deps: d}
+	opts, err := svc.GetFailoverOptions(ctx, connect.NewRequest(&portalv1.GetFailoverOptionsRequest{PlanId: planID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.Msg.Problem != "" || len(opts.Msg.Guests) != 2 {
+		t.Fatalf("options = %v", opts.Msg)
+	}
+	if _, err := svc.StartFailover(ctx, connect.NewRequest(&portalv1.StartFailoverRequest{PlanId: planID, Planned: true, ConfirmName: "Main"})); err != nil {
+		t.Fatal(err)
+	}
+	f := waitFailover(ctx, t, d, planID, portalv1.FailoverState_FAILOVER_STATE_AWAITING_CONFIRMATION)
+	if got := strings.Join(primary.did(), "|"); got != "stop [101]|snapshot" {
+		t.Errorf("primary actions = %s", got)
+	}
+	if got := strings.Join(dr.did(), "|"); !strings.Contains(got, "prepare [101]|") || strings.Contains(got, "999") {
+		t.Errorf("DR actions = %s", got)
+	}
+	for _, g := range f.Guests {
+		if want := map[uint32]string{101: "running", 999: "skipped"}[g.Vmid]; g.Status != want {
+			t.Errorf("guest %d status = %s, want %s", g.Vmid, g.Status, want)
+		}
+	}
+	if !strings.Contains(f.Steps[len(f.Steps)-2].Detail, "1 of 1 guest(s) running") {
+		t.Errorf("check step = %v", f.Steps[len(f.Steps)-2])
+	}
+	if _, err := svc.ConfirmFailover(ctx, connect.NewRequest(&portalv1.ConfirmFailoverRequest{PlanId: planID})); err != nil {
+		t.Fatal(err)
+	}
+
+	primary.mu.Lock()
+	primary.actions = nil
+	primary.mu.Unlock()
+	if _, err := svc.StartFailback(ctx, connect.NewRequest(&portalv1.StartFailbackRequest{PlanId: planID, ConfirmName: "Main"})); err != nil {
+		t.Fatal(err)
+	}
+	fb := waitFailback(ctx, t, d, planID, portalv1.FailbackState_FAILBACK_STATE_AWAITING_CONFIRMATION)
+	if got := strings.Join(primary.did(), "|"); !strings.Contains(got, "unlock [101]") {
+		t.Errorf("primary actions = %s", got)
+	}
+	for _, g := range fb.Guests {
+		if want := map[uint32]string{101: "running", 999: "skipped"}[g.Vmid]; g.Status != want {
+			t.Errorf("failback guest %d status = %s, want %s", g.Vmid, g.Status, want)
+		}
 	}
 }

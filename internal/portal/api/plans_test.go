@@ -127,14 +127,25 @@ func TestPlanServiceFlow(t *testing.T) {
 		t.Error("ValidatePlan did not report the guest conflict")
 	}
 
-	// Drafts with validation errors can still be saved.
+	// Drafts with validation errors can still be saved. A guest missing
+	// from the primary is only a warning.
 	spec.Guests = append(spec.Guests, &planv1.PlanGuest{Vmid: 999})
+	spec.DrRetention = nil
 	updated, err := svc.UpdatePlan(ctx, connect.NewRequest(&portalv1.UpdatePlanRequest{Id: id, Spec: spec}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(updated.Msg.Plan.Spec.Guests) != 2 {
 		t.Errorf("guests = %v", updated.Msg.Plan.Spec.Guests)
+	}
+	missing := false
+	for _, i := range updated.Msg.Issues {
+		if i.Vmid == 999 {
+			missing = i.Severity == planv1.Severity_SEVERITY_WARNING
+		}
+	}
+	if !missing {
+		t.Errorf("want a warning for guest 999, got %v", updated.Msg.Issues)
 	}
 
 	list, err := svc.ListPlans(ctx, connect.NewRequest(&portalv1.ListPlansRequest{}))

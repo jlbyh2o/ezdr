@@ -1020,6 +1020,8 @@ function GuestsCard({
     return p && p.id !== planId ? p : undefined
   }
   const selectable = inv.guests.filter((g) => !g.template && !otherPlan(g.vmid) && !excluded[g.vmid])
+  // Plan guests the primary doesn't list any more (deleted or migrated).
+  const missing = spec.guests.filter((pg) => !inv.guests.some((g) => g.vmid === pg.vmid))
   const unconfigured = selectable.filter((g) => !selected.has(g.vmid)).length
   const referenced = new Map(inv.zfsDatasets.map((d) => [d.name, d.referencedBytes]))
   const allocated = inv.guests.filter((g) => selected.has(g.vmid)).reduce((sum, g) => sum + guestStorage(g, referenced).allocated, 0n)
@@ -1071,6 +1073,29 @@ function GuestsCard({
           </TableRow>
         </TableHeader>
         <TableBody>
+          {missing.map((g) => (
+            <TableRow key={g.vmid}>
+              <TableCell>
+                <input type="checkbox" aria-label={`Remove guest ${g.vmid} from the plan`} checked onChange={() => toggle(g.vmid, false)} />
+              </TableCell>
+              <TableCell className="font-mono text-xs">{g.vmid}</TableCell>
+              <TableCell className="text-muted-foreground">
+                guest {g.vmid}
+                <div className="text-xs whitespace-normal" title="A failover skips it. Its replicas stay on the DR host.">
+                  Not on {inv.host?.hostname} any more (deleted or migrated)
+                </div>
+              </TableCell>
+              <TableCell className="text-xs">—</TableCell>
+              <TableCell className="text-xs">
+                <Badge variant="destructive">Not replicated</Badge>
+              </TableCell>
+              <TableCell className="text-right text-xs">
+                <Button variant="outline" size="xs" onClick={() => toggle(g.vmid, false)}>
+                  Remove from plan
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
           {inv.guests.map((g) => {
             const other = otherPlan(g.vmid)
             const st = guestStorage(g, referenced)

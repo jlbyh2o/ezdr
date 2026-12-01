@@ -77,7 +77,7 @@ func (s FailoverService) GetFailoverOptions(ctx context.Context, req *connect.Re
 	}
 	resp.Guests = opts.Guests
 	for _, g := range opts.Guests {
-		if g.Problem != "" {
+		if g.Problem != "" && g.Problem != notOnPrimary {
 			resp.Problem = fmt.Sprintf("guest %d: %s", g.Vmid, g.Problem)
 		}
 	}
@@ -134,8 +134,12 @@ func (s FailoverService) StartFailover(ctx context.Context, req *connect.Request
 		f.Steps = append(f.Steps, st)
 	}
 	for _, g := range tp.guests() {
-		f.Guests = append(f.Guests, &portalv1.TestRunGuest{Vmid: g.option.Vmid, TestVmid: g.option.Vmid, Name: g.option.Name,
-			Type: g.option.Type, Status: "pending"})
+		fg := &portalv1.TestRunGuest{Vmid: g.option.Vmid, TestVmid: g.option.Vmid, Name: g.option.Name,
+			Type: g.option.Type, Status: "pending"}
+		if g.option.Problem == notOnPrimary {
+			fg.Status, fg.Detail = "skipped", "not on the primary any more (deleted or migrated)"
+		}
+		f.Guests = append(f.Guests, fg)
 	}
 	data, _ := proto.Marshal(f)
 	err = s.Store.CreateFailover(ctx, store.FailoverRow{ID: id, PlanID: tp.row.ID, Active: true, Data: data, StartedAt: time.Now()})
@@ -394,7 +398,7 @@ func (d *Deps) failoverStep(ctx context.Context, planID string, step int, f *por
 	if err != nil {
 		return "", err
 	}
-	ordered := startupOrder(spec)
+	ordered := runGuests(spec, f.Guests)
 	vmids := make([]uint32, 0, len(ordered))
 	for _, g := range ordered {
 		vmids = append(vmids, g.Vmid)
@@ -475,6 +479,18 @@ func (d *Deps) failoverStep(ctx context.Context, planID string, step int, f *por
 
 func guestIndex(guests []*portalv1.TestRunGuest, vmid uint32) int {
 	return slices.IndexFunc(guests, func(g *portalv1.TestRunGuest) bool { return g.Vmid == vmid })
+}
+
+// runGuests returns the plan's guests in startup order, without those a
+// failover or failback recorded as skipped when it started.
+func runGuests(spec *planv1.PlanSpec, run []*portalv1.TestRunGuest) []*planv1.PlanGuest {
+	skipped := map[uint32]bool{}
+	for _, g := range run {
+		if g.Status == "skipped" {
+			skipped[g.Vmid] = true
+		}
+	}
+	return slices.DeleteFunc(startupOrder(spec), func(g *planv1.PlanGuest) bool { return skipped[g.Vmid] })
 }
 
 // startupOrder returns the plan's guests in startup order.
@@ -644,13 +660,16 @@ func (d *Deps) checkGuests(ctx context.Context, hostID string, guests func() ([]
 	if err != nil {
 		return "", err
 	}
-	running := 0
+	running, total := 0, 0
 	for _, g := range gs {
 		if g.Status == "running" {
 			running++
 		}
+		if g.Status != "skipped" {
+			total++
+		}
 	}
-	return fmt.Sprintf("%d of %d guest(s) running", running, len(gs)), nil
+	return fmt.Sprintf("%d of %d guest(s) running", running, total), nil
 }
 
 // abortFailover undoes a planned failover that failed before replication
@@ -663,7 +682,7 @@ func (d *Deps) abortFailover(ctx context.Context, planID string, step int, cause
 		_, f, ferr := d.loadFailover(ctx, planID)
 		if derr == nil && ferr == nil && f.Planned && step >= foStepStopPrimary {
 			var vmids []uint32
-			for _, g := range startupOrder(spec) {
+			for _, g := range runGuests(spec, f.Guests) {
 				vmids = append(vmids, g.Vmid)
 			}
 			ack, err := d.request(ctx, spec.PrimaryHostId, 15*time.Minute, &clientv1.Action{Kind: &clientv1.Action_FailoverUnlockGuests{

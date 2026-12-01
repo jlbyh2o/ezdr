@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -182,5 +183,80 @@ func TestAlertEngine(t *testing.T) {
 	alerts, _ := (AlertService{Deps: d}).ListAlerts(ctx, connect.NewRequest(&portalv1.ListAlertsRequest{}))
 	if len(alerts.Msg.Alerts) < 2 || alerts.Msg.Alerts[0].ResolvedAt != nil {
 		t.Errorf("alert list = %v", alerts.Msg.Alerts)
+	}
+}
+
+// A protected guest missing from the primary's inventory alerts after
+// missingGrace, and the alert resolves once it's removed from the plan.
+func TestMissingGuestAlert(t *testing.T) {
+	d, ctx, primary, dr := planTestDeps(t)
+	sink := &webhookSink{}
+	srv := httptest.NewServer(http.HandlerFunc(sink.handler))
+	defer srv.Close()
+	if _, err := (AlertService{Deps: d}).UpdateAlertSettings(ctx, connect.NewRequest(&portalv1.UpdateAlertSettingsRequest{
+		Settings: &portalv1.AlertSettings{Webhooks: []*portalv1.Webhook{{Url: srv.URL}}}})); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{primary, dr} {
+		_, _ = d.Store.SetHostZrepl(ctx, id, "CERT-"+id, "v0.7.0")
+		_ = d.Store.TouchHost(ctx, id, "dev")
+	}
+	_, _, relP := d.Hub.connect(ctx, primary)
+	defer relP()
+	_, _, relD := d.Hub.connect(ctx, dr)
+	defer relD()
+
+	svc := PlanService{Deps: d}
+	sug, _ := svc.SuggestPlan(ctx, connect.NewRequest(&portalv1.SuggestPlanRequest{Spec: &planv1.PlanSpec{
+		Name: "Main", PrimaryHostId: primary, DrHostId: dr, Guests: []*planv1.PlanGuest{{Vmid: 101}},
+	}}))
+	created, err := svc.CreatePlan(ctx, connect.NewRequest(&portalv1.CreatePlanRequest{Spec: sug.Msg.Spec}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := created.Msg.Plan.Id
+	if _, err := svc.ActivatePlan(ctx, connect.NewRequest(&portalv1.ActivatePlanRequest{Id: id})); err != nil {
+		t.Fatal(err)
+	}
+	setGuests := func(vmids ...uint32) {
+		t.Helper()
+		p, _ := svc.GetPlan(ctx, connect.NewRequest(&portalv1.GetPlanRequest{Id: id}))
+		spec := p.Msg.Plan.Spec
+		spec.Guests = nil
+		for _, v := range vmids {
+			spec.Guests = append(spec.Guests, &planv1.PlanGuest{Vmid: v})
+		}
+		if _, err := svc.UpdatePlan(ctx, connect.NewRequest(&portalv1.UpdatePlanRequest{Id: id, Spec: spec})); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.ApplyPlanChanges(ctx, connect.NewRequest(&portalv1.ApplyPlanChangesRequest{Id: id})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	missing := func() []string {
+		var out []string
+		for _, g := range sink.take() {
+			if strings.Contains(g, "Protected guest missing") {
+				out = append(out, g)
+			}
+		}
+		return out
+	}
+
+	e := NewAlertEngine(d)
+	start := time.Now()
+	setGuests(101, 999)
+	_ = e.Evaluate(ctx, start)
+	if got := missing(); len(got) != 0 {
+		t.Fatalf("alerted before the grace period: %v", got)
+	}
+	_ = e.Evaluate(ctx, start.Add(missingGrace))
+	if got := missing(); len(got) != 1 || got[0] != "firing Protected guest missing in plan Main" {
+		t.Fatalf("missing alert = %v", got)
+	}
+	setGuests(101)
+	_ = e.Evaluate(ctx, start.Add(missingGrace+time.Minute))
+	if got := missing(); len(got) != 1 || got[0] != "resolved Protected guest missing in plan Main" {
+		t.Fatalf("resolution = %v", got)
 	}
 }

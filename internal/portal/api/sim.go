@@ -728,6 +728,36 @@ func (s *Sim) inventory(ctx context.Context, hostID string) (*inventoryv1.Invent
 	return msg, proto.Unmarshal(inv.Data, msg)
 }
 
+// DeleteGuest removes a guest from the simulated host that lists it, as
+// deleting it in Proxmox VE would, and returns that host's ID ("" if no
+// host lists it).
+func (s *Sim) DeleteGuest(ctx context.Context, vmid uint32) (string, error) {
+	hosts, err := s.d.Store.ListHosts(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, h := range hosts {
+		inv, err := s.inventory(ctx, h.ID)
+		if err != nil || !slices.ContainsFunc(inv.Guests, func(g *inventoryv1.Guest) bool { return g.Vmid == vmid }) {
+			continue
+		}
+		s.editInventory(ctx, h.ID, func(inv *inventoryv1.Inventory) {
+			var disks []string
+			for _, g := range inv.Guests {
+				if g.Vmid == vmid {
+					for _, d := range g.Disks {
+						disks = append(disks, d.ZfsDataset)
+					}
+				}
+			}
+			inv.Guests = slices.DeleteFunc(inv.Guests, func(g *inventoryv1.Guest) bool { return g.Vmid == vmid })
+			inv.ZfsDatasets = slices.DeleteFunc(inv.ZfsDatasets, func(d *inventoryv1.ZfsDataset) bool { return slices.Contains(disks, d.Name) })
+		})
+		return h.ID, nil
+	}
+	return "", nil
+}
+
 // editInventory changes a host's stored inventory, as its next inventory
 // report would.
 func (s *Sim) editInventory(ctx context.Context, hostID string, fn func(*inventoryv1.Inventory)) {

@@ -166,7 +166,7 @@ export function PlanStateCard({ plan, drHostname }: { plan: Plan; drHostname?: s
                 <div>
                   <dt className="text-muted-foreground">Guests running</dt>
                   <dd className="font-medium">
-                    {running} of {f.guests.length}
+                    {running} of {f.guests.filter((g) => g.status !== 'skipped').length}
                   </dd>
                 </div>
                 <div className="min-w-0">

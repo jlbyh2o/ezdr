@@ -86,6 +86,9 @@ func FailbackPreflight(spec *planv1.PlanSpec, primaryInv, drInv *inventoryv1.Inv
 		inPlan[pg.Vmid] = true
 		p, q := priGuests[pg.Vmid], drGuests[pg.Vmid]
 		switch {
+		case p == nil && q == nil:
+			// Deleted on the primary before the failover, which skipped it.
+			warn("guest %d is on neither host; it's skipped", pg.Vmid)
 		case p == nil:
 			problem("guest %d no longer exists on the primary; failing back to a rebuilt primary isn't supported", pg.Vmid)
 		case q == nil:

@@ -231,7 +231,11 @@ func validateGeneral(spec *planv1.PlanSpec, ctx Context, is *issues) {
 func validateGuest(pg *planv1.PlanGuest, g, onDR *inventoryv1.Guest, ctx Context, is *issues) {
 	id := pg.Vmid
 	if g == nil {
-		is.errorf(id, "guest %d no longer exists on %s", id, ctx.Primary.Hostname)
+		// A warning: the plan can't replicate the guest either way, and
+		// blocking unrelated changes wouldn't help. See
+		// docs/design/removed-guests.md, section 3.
+		is.warnf(id, "guest %d isn't on %s any more (deleted or migrated), so it isn't replicated. Remove it from the plan, or bring it back",
+			id, ctx.Primary.Hostname)
 		return
 	}
 	if other := ctx.OtherPlans[id]; other != "" {
