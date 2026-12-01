@@ -75,7 +75,8 @@ lagging, paused, draft, failed over, and one running a test failover).
 Simulated hosts replicate every minute and answer every action, so tests,
 failovers, and failbacks can be run from the UI. It never contacts a real
 host. The Vite dev server forwards API requests (`/ezdr.*`) and `/dev/` to it
-on port 8080.
+on port 8080. To use other ports, set `PORT` (Vite, default 5173) and
+`DEVPORTAL_PORT` (development portal, default 8080) for both commands.
 
 The Go code builds and tests without Node.js: without the `webui` build tag,
 the portal serves a placeholder page instead of the real UI.

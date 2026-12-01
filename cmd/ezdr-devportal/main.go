@@ -3,7 +3,8 @@
 //
 // It serves the API on 127.0.0.1:8080 for the Vite dev server (cd web &&
 // pnpm dev) and opens http://localhost:5173/dev/signin to sign in. Nothing
-// it does reaches a real host. See CONTRIBUTING.md.
+// it does reaches a real host. DEVPORTAL_PORT and PORT override those two
+// ports. See CONTRIBUTING.md.
 package main
 
 import (
@@ -31,7 +32,7 @@ import (
 
 func main() {
 	dataDir := flag.String("data", ".devportal", "data directory (created and seeded if empty)")
-	listen := flag.String("listen", "127.0.0.1:8080", "address to serve on")
+	listen := flag.String("listen", "127.0.0.1:"+envOr("DEVPORTAL_PORT", "8080"), "address to serve on")
 	reset := flag.Bool("reset", false, "delete the data directory and seed it again")
 	fast := flag.Bool("fast", false, "replicate every 20 seconds instead of every minute")
 	empty := flag.Bool("empty", false, "seed only the administrator, no hosts or plans")
@@ -43,6 +44,14 @@ func main() {
 		slog.Error("dev portal exited", "err", err)
 		os.Exit(1)
 	}
+}
+
+// envOr returns the environment variable key, or def when it is unset.
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
 }
 
 func run(ctx context.Context, dataDir, listen string, reset, fast, empty bool) error {
@@ -135,7 +144,7 @@ func run(ctx context.Context, dataDir, listen string, reset, fast, empty bool) e
 		_ = srv.Shutdown(shutdown)
 	}()
 	slog.Info("dev portal listening", "addr", listen, "data", dataDir,
-		"signin", "http://localhost:5173/dev/signin (through pnpm dev)")
+		"signin", "http://localhost:"+envOr("PORT", "5173")+"/dev/signin (through pnpm dev)")
 	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		return err
 	}

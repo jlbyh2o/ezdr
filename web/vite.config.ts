@@ -17,10 +17,15 @@ export default defineConfig({
   },
   server: {
     // During development, forward API calls to the development portal
-    // (go run ./cmd/ezdr-devportal). The Host header stays localhost:5173,
-    // so the portal's same-origin check passes.
+    // (go run ./cmd/ezdr-devportal). The Host header stays the dev server's,
+    // so the portal's same-origin check passes. PORT and DEVPORTAL_PORT
+    // override the default ports.
+    port: Number(process.env.PORT) || 5173,
     proxy: {
-      '^/(ezdr\\.|dev/|api/)': { target: 'http://127.0.0.1:8080', changeOrigin: false },
+      '^/(ezdr\\.|dev/|api/)': {
+        target: `http://127.0.0.1:${process.env.DEVPORTAL_PORT || 8080}`,
+        changeOrigin: false,
+      },
     },
   },
 })
